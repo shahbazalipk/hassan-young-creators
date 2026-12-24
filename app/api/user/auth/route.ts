@@ -128,11 +128,8 @@ export async function GET() {
     return jsonOk({ csrfToken: createCsrfToken(), isLoggedIn: false, user: null });
   }
 
-  // Reject sessions invalidated by logout-all / password reset.
-  if (
-    typeof session.sessionVersion === "number" &&
-    session.sessionVersion !== user.sessionVersion
-  ) {
+  // Reject sessions invalidated by logout / password reset.
+  if ((session.sessionVersion ?? 0) !== (user.sessionVersion ?? 0)) {
     session.destroy();
     const csrf = createCsrfToken();
     return jsonOk({ csrfToken: csrf, isLoggedIn: false, user: null });

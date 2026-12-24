@@ -24,6 +24,10 @@ export type AuthSessionData = {
   sessionVersion?: number;
 };
 
+function sessionVersionMatches(sessionVersion: number | undefined, userVersion: number | null | undefined) {
+  return (sessionVersion ?? 0) === (userVersion ?? 0);
+}
+
 /** @deprecated alias */
 export type SessionData = AuthSessionData;
 
@@ -91,11 +95,8 @@ export async function requireAdmin(): Promise<{
   if (!appUser || appUser.role !== AppUserRole.ADMIN) {
     return null;
   }
-  // Logout-all / password reset bumps sessionVersion. Stale cookies must lose admin access.
-  if (
-    typeof session.sessionVersion === "number" &&
-    session.sessionVersion !== appUser.sessionVersion
-  ) {
+  // Logout / password reset bumps sessionVersion. Stale cookies must lose admin access.
+  if (!sessionVersionMatches(session.sessionVersion, appUser.sessionVersion)) {
     session.destroy();
     return null;
   }
@@ -131,10 +132,7 @@ export async function requireUser(): Promise<{
   }
   const user = await prisma.appUser.findUnique({ where: { id: session.userId } });
   if (!user) return null;
-  if (
-    typeof session.sessionVersion === "number" &&
-    session.sessionVersion !== user.sessionVersion
-  ) {
+  if (!sessionVersionMatches(session.sessionVersion, user.sessionVersion)) {
     session.destroy();
     return null;
   }

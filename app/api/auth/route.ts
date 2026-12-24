@@ -5,6 +5,7 @@ import {
   getSession,
   hashPassword,
   logActivity,
+  requireAdmin,
   verifyPassword,
 } from "@/lib/auth";
 import { createCsrfToken, verifyCsrfToken } from "@/lib/csrf";
@@ -27,17 +28,12 @@ export async function GET() {
     await session.save();
   }
 
-  let isAdmin = false;
-  let name: string | null = session.name || null;
-  if (session.isLoggedIn && session.userId && !session.pending2FA) {
-    const user = await prisma.appUser.findUnique({ where: { id: session.userId } });
-    isAdmin = user?.role === AppUserRole.ADMIN;
-    name = user?.displayName || name;
-  }
+  const admin = await requireAdmin();
+  const name: string | null = admin?.appUser.displayName || session.name || null;
 
   return jsonOk({
     csrfToken: session.csrfToken,
-    isLoggedIn: Boolean(session.isLoggedIn && session.userId && !session.pending2FA && isAdmin),
+    isLoggedIn: Boolean(admin),
     pending2FA: Boolean(session.pending2FA),
     name,
   });

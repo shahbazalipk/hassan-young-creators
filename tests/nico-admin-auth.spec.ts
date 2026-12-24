@@ -20,6 +20,12 @@ test("guest visitors never see Nico AI admin controls", async ({ page }) => {
 
   const adminApi = await page.request.get("/api/niko/admin");
   expect(adminApi.status()).toBe(403);
+  const boot = await page.request.get("/api/niko/bootstrap");
+  const settingsPatch = await page.request.patch("/api/niko/settings", {
+    headers: { "x-csrf-token": (await boot.json()).csrfToken },
+    data: { chatModel: "guest-should-not-change-model" },
+  });
+  expect(settingsPatch.status()).toBe(403);
 
   await page.goto("/nico-ai/admin");
   await expect(page).toHaveURL(/\/nico-ai\/?$/);
@@ -47,6 +53,12 @@ test("regular users cannot see or open Nico AI admin", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
   const adminApi = await page.request.get("/api/niko/admin");
   expect(adminApi.status()).toBe(403);
+  const nikoBoot = await page.request.get("/api/niko/bootstrap");
+  const settingsPatch = await page.request.patch("/api/niko/settings", {
+    headers: { "x-csrf-token": (await nikoBoot.json()).csrfToken },
+    data: { chatModel: "user-should-not-change-model" },
+  });
+  expect(settingsPatch.status()).toBe(403);
 
   await page.goto("/nico-ai/admin");
   await expect(page).toHaveURL(/\/nico-ai\/?$/);

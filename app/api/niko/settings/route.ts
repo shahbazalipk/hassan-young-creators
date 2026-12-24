@@ -1,7 +1,7 @@
-import { jsonOk } from "@/lib/api";
+import { jsonOk, requireAdminApi, requireCsrf } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { publicProviderStatus } from "@/lib/niko/config";
-import { guardNikoMutation, requireNikoWorkspace } from "@/lib/niko/http";
+import { requireNikoWorkspace } from "@/lib/niko/http";
 import { getNikoSettings } from "@/lib/niko/workspace";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +24,11 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const guard = await guardNikoMutation(request, "settings", 20);
-  if (guard.error) return guard.error;
+  const admin = await requireAdminApi();
+  if (admin.response) return admin.response;
+  const csrfError = requireCsrf(request.headers.get("x-csrf-token"));
+  if (csrfError) return csrfError;
+
   const body = (await request.json().catch(() => ({}))) as {
     chatModel?: string;
     imageModel?: string;
