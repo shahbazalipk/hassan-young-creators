@@ -88,7 +88,7 @@ ADMIN_PASSWORD="a-long-random-password"
 ADMIN_NAME="Hassan's Parent"
 ```
 
-Redeploy (seed upserts `AppUser` with `role=ADMIN`). Never put these values in frontend code or `NEXT_PUBLIC_*` variables.
+Redeploy, or run `npx tsx scripts/setup-admin.ts` on the server. Setup creates the admin if none exists, or updates the existing admin email and password. The password is hashed with bcrypt and is never printed. Never put these values in frontend code or `NEXT_PUBLIC_*` variables.
 
 Regular signup always creates `role=USER`.
 

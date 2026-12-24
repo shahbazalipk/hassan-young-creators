@@ -22,6 +22,7 @@ console.log("Preparing production database...");
 // Clean duplicate emails BEFORE unique indexes are (re)applied by db push.
 run("npx", ["tsx", "scripts/cleanup-duplicate-emails.ts"]);
 run("npx", ["prisma", "db", "push", "--skip-generate"]);
+run("npx", ["tsx", "scripts/setup-admin.ts"]);
 run("npx", ["tsx", "prisma/seed.ts"]);
 run("npx", ["tsx", "scripts/seed-flash-questions.ts"]);
 run("node", ["scripts/set-public-project-urls.mjs"]);

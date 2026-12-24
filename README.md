@@ -18,10 +18,11 @@ This is a real full-stack app (Next.js + Prisma + SQLite). Security is **not** f
 
 ```bash
 cp .env.example .env
-# Edit .env — set strong SESSION_SECRET, CSRF_SECRET, ADMIN_PASSWORD, PARENT_CONTACT_EMAIL
+# Edit .env — set strong SESSION_SECRET, CSRF_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, PARENT_CONTACT_EMAIL
 
 npm install
 npx prisma db push
+npm run db:setup-admin
 npm run db:seed
 npm run dev
 ```
@@ -31,7 +32,7 @@ Open:
 - Public site: http://localhost:3000
 - Admin: http://localhost:3000/admin/login
 
-Default seed admin uses `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`. **Change the password after first login.**
+Admin setup reads `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`. If no admin exists, one is created. If an admin already exists, that account’s email and password are updated. The password is stored as a bcrypt hash and is never printed.
 
 ## Environment variables
 
@@ -43,7 +44,7 @@ See `.env.example`. Important values:
 | `SESSION_SECRET` | Encrypted admin session (32+ chars) |
 | `CSRF_SECRET` | CSRF HMAC secret (32+ chars) |
 | `PARENT_CONTACT_EMAIL` | Parent inbox (server-only) |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Initial parent admin account |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Parent admin login, applied by `npm run db:setup-admin` |
 | `SMTP_*` | Optional email delivery for contact alerts + password reset |
 
 If SMTP is not configured, contact messages are still saved in the admin inbox and the public form shows a friendly fallback.

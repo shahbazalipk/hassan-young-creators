@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "db:setup-admin": "tsx scripts/setup-admin.ts",
     "db:seed:flash": "tsx scripts/seed-flash-questions.ts",
     "db:cleanup-emails": "tsx scripts/cleanup-duplicate-emails.ts",
     "db:setup": "tsx scripts/cleanup-duplicate-emails.ts && prisma db push && tsx prisma/seed.ts && tsx scripts/seed-flash-questions.ts",
