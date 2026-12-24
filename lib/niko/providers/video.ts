@@ -35,7 +35,7 @@ async function readGradioResult(response: Response): Promise<unknown> {
       .find((line) => line.startsWith("data:"));
     const payload = dataLine ? dataLine.slice(5).trim() : "";
     if (/ZeroGPU|quota/i.test(payload) || /ZeroGPU|quota/i.test(text)) {
-      throw new Error("The free video service is busy. Please wait and try again.");
+      throw new Error("The free video service has reached today's limit. Please try again later.");
     }
     throw new Error("The video provider could not finish that clip. Please retry.");
   }

@@ -166,6 +166,7 @@ export function NikoAdmin() {
         <h2>AI Provider Settings</h2>
         <p>{data.keys.note}</p>
         <p>Visitors never enter API keys. Leave a key field blank to keep the saved key, or use the free fallback.</p>
+        <p>For more reliable image editing and video, paste a free Hugging Face token in the video key field. Get one at https://huggingface.co/settings/tokens</p>
         <ul>
           <li>Chat: {statusLabel("chat")}</li>
           <li>Image: {statusLabel("image")}</li>
@@ -281,7 +282,7 @@ export function NikoAdmin() {
             autoComplete="off"
             value={videoApiKey}
             onChange={(event) => setVideoApiKey(event.target.value)}
-            placeholder={data.keys.videoSaved ? "Saved on server" : "Paste a video API key"}
+            placeholder={data.keys.videoSaved ? "Saved on server" : "Paste a Hugging Face or video API key"}
           />
         </label>
         <button type="button" onClick={() => save({ videoApiKey })} disabled={!videoApiKey.trim()}>

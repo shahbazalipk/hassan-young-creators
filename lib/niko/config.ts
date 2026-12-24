@@ -42,6 +42,17 @@ function envVideoKey() {
   return firstNonEmpty(process.env.NIKO_VIDEO_API_KEY, process.env.POLLINATIONS_API_KEY);
 }
 
+export async function getHuggingfaceToken(): Promise<string> {
+  const settings = await getNikoSettings();
+  const adminVideoKey = settings.videoBaseUrl ? "" : decryptSecret(settings.videoApiKeyEnc);
+  return firstNonEmpty(
+    process.env.HF_TOKEN,
+    process.env.HUGGINGFACE_API_KEY,
+    adminVideoKey,
+    settings.videoBaseUrl ? "" : process.env.NIKO_VIDEO_API_KEY
+  );
+}
+
 export function nikoSetupMessage(kind: NikoProviderKind, reason: "disabled" | "unavailable" = "unavailable"): string {
   if (reason === "disabled") {
     if (kind === "chat") return "Chat is turned off by the administrator.";
@@ -192,29 +203,30 @@ export async function getVideoProviderConfig(modelOverride?: string): Promise<Ni
       setupMessage: "",
     };
   }
-  if (apiKey && firstNonEmpty(process.env.POLLINATIONS_API_KEY, adminKey)) {
+  if (firstNonEmpty(process.env.POLLINATIONS_API_KEY) && !adminKey) {
     return {
       kind: "video",
       adapter: "pollinations-video",
       configured: true,
       enabled: true,
-      source: adminKey ? "admin" : "env",
+      source: "env",
       baseUrl: "https://gen.pollinations.ai",
       model: firstNonEmpty(modelOverride, settings.videoModel, process.env.NIKO_VIDEO_MODEL, "google/veo-3.1-fast"),
-      apiKey,
+      apiKey: process.env.POLLINATIONS_API_KEY || "",
       setupMessage: "",
     };
   }
 
+  const hfToken = firstNonEmpty(process.env.HF_TOKEN, process.env.HUGGINGFACE_API_KEY, adminKey, process.env.NIKO_VIDEO_API_KEY);
   return {
     kind: "video",
     adapter: "huggingface-ltx",
     configured: true,
     enabled: true,
-    source: "free",
+    source: hfToken ? (adminKey ? "admin" : "env") : "free",
     baseUrl: "https://lightricks-ltx-video-distilled.hf.space",
     model: firstNonEmpty(modelOverride, settings.videoModel, "ltx-video-distilled"),
-    apiKey: firstNonEmpty(process.env.HF_TOKEN, process.env.HUGGINGFACE_API_KEY),
+    apiKey: hfToken,
     setupMessage: "",
   };
 }

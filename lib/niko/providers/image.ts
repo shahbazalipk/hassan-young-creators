@@ -1,9 +1,127 @@
 import {
   friendlyProviderError,
+  getHuggingfaceToken,
   getImageProviderConfig,
   nikoSetupMessage,
   providerAuthHeaders,
 } from "@/lib/niko/config";
+
+type GradioFile = { path?: string; url?: string };
+
+function hfHeaders(apiKey: string): Record<string, string> {
+  return apiKey ? { Authorization: `Bearer ${apiKey}`, "X-HF-Authorization": `Bearer ${apiKey}` } : {};
+}
+
+async function readGradioResult(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (/event:\s*error/i.test(text)) {
+    if (/ZeroGPU|quota/i.test(text)) {
+      throw new Error("The free image editor has reached today's limit. Please try again later.");
+    }
+    throw new Error("The image editor could not finish that change. Please retry.");
+  }
+  const dataLine = text
+    .split("\n")
+    .map((line) => line.trim())
+    .find((line) => line.startsWith("data:"));
+  if (!dataLine) throw new Error("The image editor returned an empty result.");
+  return JSON.parse(dataLine.slice(5).trim());
+}
+
+async function uploadGradioImage(baseUrl: string, image: Buffer, apiKey: string): Promise<GradioFile> {
+  const form = new FormData();
+  form.set("files", new Blob([new Uint8Array(image)], { type: "image/png" }), "source.png");
+  const res = await fetch(`${baseUrl}/gradio_api/upload`, {
+    method: "POST",
+    headers: hfHeaders(apiKey),
+    body: form,
+  });
+  if (!res.ok) throw new Error("Could not upload the source image for editing.");
+  const json = (await res.json()) as string[] | Array<{ path?: string }>;
+  const first = Array.isArray(json) ? json[0] : null;
+  const path = typeof first === "string" ? first : first?.path;
+  if (!path) throw new Error("The image editor did not accept the source image.");
+  return { path, url: `${baseUrl}/gradio_api/file=${path}` };
+}
+
+async function downloadGradioImage(baseUrl: string, file: GradioFile | undefined, apiKey: string): Promise<Buffer> {
+  const url = file?.url || (file?.path ? `${baseUrl}/gradio_api/file=${file.path}` : "");
+  if (!url) throw new Error("The image editor did not return a picture.");
+  const res = await fetch(url, { headers: hfHeaders(apiKey) });
+  if (!res.ok) throw new Error("Could not download the edited image.");
+  const body = Buffer.from(await res.arrayBuffer());
+  if (body.length < 1000) throw new Error("The image editor returned an empty picture.");
+  return body;
+}
+
+async function callGradio(baseUrl: string, endpoint: string, data: unknown[], apiKey: string): Promise<unknown> {
+  const submit = await fetch(`${baseUrl}/gradio_api/call/${endpoint}`, {
+    method: "POST",
+    headers: { ...hfHeaders(apiKey), "Content-Type": "application/json" },
+    body: JSON.stringify({ data }),
+  });
+  if (!submit.ok) {
+    const detail = await submit.text().catch(() => "");
+    throw new Error(friendlyProviderError(submit.status, detail, "image"));
+  }
+  const eventId = ((await submit.json()) as { event_id?: string }).event_id;
+  if (!eventId) throw new Error("The image editor did not start that job.");
+  const result = await fetch(`${baseUrl}/gradio_api/call/${endpoint}/${eventId}`, {
+    headers: hfHeaders(apiKey),
+  });
+  if (!result.ok) {
+    const detail = await result.text().catch(() => "");
+    throw new Error(friendlyProviderError(result.status, detail, "image"));
+  }
+  return readGradioResult(result);
+}
+
+async function editWithHuggingface(prompt: string, image: Buffer, apiKey: string): Promise<Buffer> {
+  const qwenBase = "https://multimodalart-qwen-image-edit-fast.hf.space";
+  try {
+    const uploaded = await uploadGradioImage(qwenBase, image, apiKey);
+    const payload = (await callGradio(
+      qwenBase,
+      "infer",
+      [
+        { path: uploaded.path, url: uploaded.url, orig_name: "source.png", meta: { _type: "gradio.FileData" } },
+        prompt,
+        0,
+        true,
+        1,
+        8,
+        false,
+      ],
+      apiKey
+    )) as Array<GradioFile | number>;
+    const file = payload?.[0] && typeof payload[0] === "object" ? payload[0] : undefined;
+    return downloadGradioImage(qwenBase, file, apiKey);
+  } catch (qwenError) {
+    const pixBase = "https://timbrooks-instruct-pix2pix.hf.space";
+    try {
+      const uploaded = await uploadGradioImage(pixBase, image, apiKey);
+      const payload = (await callGradio(
+        pixBase,
+        "generate",
+        [
+          { path: uploaded.path, url: uploaded.url, orig_name: "source.png", meta: { _type: "gradio.FileData" } },
+          prompt,
+          30,
+          "Fix Seed",
+          42,
+          "Fix CFG",
+          7.5,
+          1.5,
+        ],
+        apiKey
+      )) as Array<GradioFile | number | string>;
+      const file = [...payload].reverse().find((item) => item && typeof item === "object") as GradioFile | undefined;
+      return downloadGradioImage(pixBase, file, apiKey);
+    } catch {
+      throw qwenError;
+    }
+  }
+}
 
 async function readImageBytes(payload: {
   data?: Array<{ b64_json?: string; url?: string }>;
@@ -90,10 +208,7 @@ export async function editProviderImage(options: {
   if (!config.configured) throw new Error(config.setupMessage || nikoSetupMessage("image"));
 
   if (config.adapter === "pollinations-image") {
-    if (!options.publicImageUrl) {
-      throw new Error("The image editor needs a reachable source image. Please retry.");
-    }
-    return pollinationsImage(options.prompt, options.publicImageUrl);
+    return editWithHuggingface(options.prompt, options.image, await getHuggingfaceToken());
   }
 
   const form = new FormData();
