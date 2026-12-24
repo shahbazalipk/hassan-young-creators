@@ -2,6 +2,10 @@ import { test, expect } from "@playwright/test";
 
 async function completeChallengeFlow(page: import("@playwright/test").Page) {
   await page.goto("/#young-creators");
+  const welcome = page.getByRole("button", { name: "Enter FunLab" });
+  if (await welcome.isVisible().catch(() => false)) {
+    await welcome.click();
+  }
   const card = page.locator(".weekly-challenge-card").first();
   await expect(card).toBeVisible();
   const title = await card.locator("h3").innerText();

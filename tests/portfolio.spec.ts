@@ -5,11 +5,17 @@ test.describe("Hassan young creators platform", () => {
   test("public homepage loads key sections", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await expect(page).toHaveTitle(/Hassan/i);
+    const welcome = page.getByRole("button", { name: "Enter FunLab" });
+    if (await welcome.isVisible().catch(() => false)) {
+      await welcome.click();
+    }
+    await expect(page).toHaveTitle(/Hassaan FunLab/i);
+    await expect(page.getByRole("link", { name: "Hassaan FunLab" })).toBeVisible();
+    await expect(page.getByText("Play. Learn. Create. Explore.").first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "About Me" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Young Creators Club" })).toBeVisible();
     await expect(
-      page.getByRole("contentinfo").getByText("Contact managed by Hassan’s parent/guardian.")
+      page.getByRole("contentinfo").getByText("Contact managed by Hassaan’s parent/guardian.")
     ).toBeVisible();
     await expect(
       page.getByText("If I can start creating at 10, you can start too", { exact: false })
@@ -43,16 +49,16 @@ test.describe("Hassan young creators platform", () => {
     await page.waitForURL(/\/flash-cards\/?/);
     await expect(page.getByRole("heading", { name: "Ready to Slash?" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Start Playing" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Back to Hassan/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Back to Hassaan/i })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("heading", { name: "Ready to Slash?" })).toBeVisible();
 
     await page.goto("/kidmind-ai");
     await page.waitForURL(/\/kidmind-ai\/?/);
-    await expect(page.getByRole("link", { name: /Back to Hassan/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Back to Hassaan/i })).toBeVisible();
     await expect(page.locator("#splash-screen, #language-screen, .brand-logo").first()).toBeVisible();
     await page.reload();
-    await expect(page.getByRole("link", { name: /Back to Hassan/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Back to Hassaan/i })).toBeVisible();
   });
 
   test("public site has no Admin Panel button or link", async ({ page }) => {
@@ -237,7 +243,7 @@ test.describe("Admin sidebar navigation", () => {
       ["Messages", "/admin/messages"],
       ["Visitor Messages", "/admin/visitor-messages"],
       ["Projects", "/admin/projects"],
-      ["Hassan’s Profile", "/admin/profile"],
+      ["Hassaan’s Profile", "/admin/profile"],
       ["Daily Missions", "/admin/missions"],
       ["Games & Challenges", "/admin/games"],
       ["Submissions", "/admin/submissions"],

@@ -15,12 +15,12 @@ test("fun quiz has 8 to 10 questions with valid answers", () => {
 });
 
 test("result messages follow the required score bands", () => {
-  assert.equal(getFunQuizResultMessage(0), "You are just getting to know Hassan!");
-  assert.equal(getFunQuizResultMessage(30), "You are just getting to know Hassan!");
-  assert.equal(getFunQuizResultMessage(31), "Great effort! You know Hassan fairly well.");
-  assert.equal(getFunQuizResultMessage(70), "Great effort! You know Hassan fairly well.");
-  assert.equal(getFunQuizResultMessage(71), "Amazing! You really know Hassan!");
-  assert.equal(getFunQuizResultMessage(100), "Amazing! You really know Hassan!");
+  assert.equal(getFunQuizResultMessage(0), "You are just getting to know Hassaan!");
+  assert.equal(getFunQuizResultMessage(30), "You are just getting to know Hassaan!");
+  assert.equal(getFunQuizResultMessage(31), "Great effort! You know Hassaan fairly well.");
+  assert.equal(getFunQuizResultMessage(70), "Great effort! You know Hassaan fairly well.");
+  assert.equal(getFunQuizResultMessage(71), "Amazing! You really know Hassaan!");
+  assert.equal(getFunQuizResultMessage(100), "Amazing! You really know Hassaan!");
 });
 
 test("scoreFunQuiz counts correct answers and percentage", () => {
@@ -28,5 +28,5 @@ test("scoreFunQuiz counts correct answers and percentage", () => {
   const scored = scoreFunQuiz(perfect);
   assert.equal(scored.score, FUN_QUIZ_QUESTIONS.length);
   assert.equal(scored.percentage, 100);
-  assert.equal(scored.message, "Amazing! You really know Hassan!");
+  assert.equal(scored.message, "Amazing! You really know Hassaan!");
 });

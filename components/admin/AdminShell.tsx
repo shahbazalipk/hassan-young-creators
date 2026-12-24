@@ -19,7 +19,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/admin/visitors", label: "Visitors", icon: "👀" },
   { href: "/admin/quiz-insights", label: "Quiz Insights", icon: "📈" },
   { href: "/admin/projects", label: "Projects", icon: "📁" },
-  { href: "/admin/profile", label: "Hassan’s Profile", icon: "👤" },
+  { href: "/admin/profile", label: "Hassaan’s Profile", icon: "👤" },
   { href: "/admin/missions", label: "Daily Missions", icon: "🎯" },
   { href: "/admin/games", label: "Games & Challenges", icon: "🎮" },
   { href: "/admin/submissions", label: "Submissions", icon: "📥" },
@@ -267,7 +267,7 @@ export function AdminShell({
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-slate-700">Secure parent/guardian area</p>
               <p className="truncate text-xs text-slate-500">
-                Contact managed by Hassan’s parent/guardian.
+                Hassaan FunLab · Contact managed by Hassaan’s parent/guardian.
               </p>
             </div>
             <button

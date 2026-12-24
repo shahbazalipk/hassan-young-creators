@@ -271,7 +271,7 @@ export async function POST(request: NextRequest) {
       const appUrl = process.env.APP_URL || "http://localhost:3000";
       const verifyUrl = `${appUrl}/verify-email?token=${verifyRaw}`;
       await sendParentEmail({
-        subject: "Verify your Hassan Creators account",
+        subject: "Verify your Hassaan FunLab account",
         text: `Welcome!\n\nPlease verify your email:\n${verifyUrl}\n\nIf you did not create this account, ignore this message.`,
       }).catch(() => null);
     }
@@ -423,7 +423,7 @@ export async function DELETE() {
     if (admin) await logActivity("LOGOUT", "Signed out", admin.id);
   }
   session.destroy();
-  return jsonOk({ message: "Signed out across Hassan’s websites." });
+  return jsonOk({ message: "Signed out across Hassaan FunLab websites." });
 }
 
 export async function PUT(request: NextRequest) {
@@ -458,7 +458,7 @@ export async function PUT(request: NextRequest) {
 
   const appUrl = process.env.APP_URL || "http://localhost:3000";
   await sendParentEmail({
-    subject: "Password reset — Hassan Creators",
+    subject: "Password reset — Hassaan FunLab",
     text: `A password reset was requested.\n\nReset link (valid 1 hour):\n${appUrl}/reset-password?token=${rawToken}\n\nIf you did not request this, ignore this email.`,
   }).catch(() => null);
 

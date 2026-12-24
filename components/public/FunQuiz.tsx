@@ -50,11 +50,11 @@ export function FunQuiz({ headingId = "fun-quiz-title" }: FunQuizProps) {
   }
 
   async function shareResult() {
-    const text = `I scored ${result.score}/${result.total} (${result.percentage}%) on “How Well Do You Know Hassan?”`;
+    const text = `I scored ${result.score}/${result.total} (${result.percentage}%) on “How Well Do You Know Hassaan?”`;
     const url = `${window.location.origin}/#fun-quiz`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: "How Well Do You Know Hassan?", text, url });
+        await navigator.share({ title: "How Well Do You Know Hassaan?", text, url });
         setShareNote("Result shared.");
         return;
       }
@@ -73,13 +73,13 @@ export function FunQuiz({ headingId = "fun-quiz-title" }: FunQuizProps) {
         </span>
         <div>
           <p className="eyebrow">Fun Quiz</p>
-          <h3 id={headingId}>How Well Do You Know Hassan?</h3>
+          <h3 id={headingId}>How Well Do You Know Hassaan?</h3>
         </div>
       </div>
 
       {!started ? (
         <div className="fun-quiz-start">
-          <p>Take a fun quiz and discover how well you know Hassan.</p>
+          <p>Take a fun quiz and discover how well you know Hassaan.</p>
           <button className="btn btn-primary" type="button" onClick={startQuiz} data-cursor="link">
             Start the Quiz
           </button>

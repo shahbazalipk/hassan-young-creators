@@ -10,6 +10,30 @@ async function main() {
   const credentials = readAdminCredentialsFromEnv();
   const admin = await ensureAdminAccount(prisma, credentials);
 
+  const currentSettings = await prisma.siteSettings.findUnique({ where: { id: 1 } });
+  if (currentSettings) {
+    const oldAnnouncement = "Welcome to Hassan’s Young Creators Club — learn, build, and believe in yourself.";
+    const oldFooter = "Designed with curiosity and built with confidence by Hassan.";
+    if (
+      currentSettings.homepageAnnouncement === oldAnnouncement ||
+      currentSettings.footerText === oldFooter
+    ) {
+      await prisma.siteSettings.update({
+        where: { id: 1 },
+        data: {
+          homepageAnnouncement:
+            currentSettings.homepageAnnouncement === oldAnnouncement
+              ? "Welcome to Hassaan FunLab — Play. Learn. Create. Explore."
+              : currentSettings.homepageAnnouncement,
+          footerText:
+            currentSettings.footerText === oldFooter
+              ? "Hassaan FunLab. Play. Learn. Create. Explore."
+              : currentSettings.footerText,
+        },
+      });
+    }
+  }
+
   await prisma.siteSettings.upsert({
     where: { id: 1 },
     update: {
@@ -19,10 +43,10 @@ async function main() {
       id: 1,
       parentContactEmail: "",
       privacyNotice:
-        "This website belongs to a child. Contact is managed by a parent or guardian. We never ask children for home addresses, phone numbers, school names, or personal email addresses. Contact managed by Hassan’s parent/guardian.",
+        "This website belongs to a child. Contact is managed by a parent or guardian. We never ask children for home addresses, phone numbers, school names, or personal email addresses. Contact managed by Hassaan’s parent/guardian.",
       homepageAnnouncement:
-        "Welcome to Hassan’s Young Creators Club — learn, build, and believe in yourself.",
-      footerText: "Designed with curiosity and built with confidence by Hassan.",
+        "Welcome to Hassaan FunLab — Play. Learn. Create. Explore.",
+      footerText: "Hassaan FunLab. Play. Learn. Create. Explore.",
     },
   });
 

@@ -114,7 +114,7 @@ function ProjectsManager() {
         <div>
           <h2 className="text-3xl font-bold">Projects</h2>
           <p className="text-slate-500">
-            Manage Hassan’s two live websites: KidMind AI and Flash Cards.
+            Manage Hassaan FunLab’s two live websites: KidMind AI and Flash Cards.
           </p>
         </div>
         {csrfToken ? (

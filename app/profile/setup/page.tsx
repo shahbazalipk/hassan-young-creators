@@ -131,7 +131,7 @@ function ProfileSetupForm() {
       </form>
       <p className="text-center text-sm">
         <Link href="/" className="text-indigo-600 underline">
-          Back to Hassan’s website
+          Back to Hassaan FunLab
         </Link>
       </p>
     </div>

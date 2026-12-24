@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FunQuiz } from "@/components/public/FunQuiz";
+import { BRAND_LOGO, BRAND_NAME } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "How Well Do You Know Hassan? — Fun Quiz",
-  description: "Take a fun quiz and discover how well you know Hassan.",
+  title: "How Well Do You Know Hassaan? — Fun Quiz",
+  description: "Take a fun quiz and discover how well you know Hassaan on Hassaan FunLab.",
 };
 
 export default function FunQuizPage() {
@@ -15,10 +16,9 @@ export default function FunQuizPage() {
       <header className="site-header">
         <nav className="navbar" aria-label="Fun Quiz">
           <Link className="brand" href="/" data-cursor="link">
-            <span className="brand-mark" aria-hidden="true">
-              H
-            </span>
-            <span className="brand-text">Hassan</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="brand-logo" src={BRAND_LOGO} alt="" width={42} height={42} />
+            <span className="brand-text">{BRAND_NAME}</span>
           </Link>
           <Link className="btn btn-ghost" href="/#fun-quiz" data-cursor="link">
             Back to homepage
@@ -29,9 +29,9 @@ export default function FunQuizPage() {
         <div className="container">
           <header className="section-header">
             <p className="eyebrow">Fun Quiz</p>
-            <h1>How Well Do You Know Hassan?</h1>
+            <h1>How Well Do You Know Hassaan?</h1>
             <p className="section-lead">
-              Take a fun quiz and discover how well you know Hassan.
+              Take a fun quiz and discover how well you know Hassaan.
             </p>
           </header>
           <FunQuiz headingId="fun-quiz-page-title" />

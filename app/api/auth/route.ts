@@ -189,8 +189,8 @@ export async function PUT(request: NextRequest) {
   const appUrl = process.env.APP_URL || "http://localhost:3000";
   const resetUrl = `${appUrl}/admin/reset-password?token=${rawToken}`;
   await sendParentEmail({
-    subject: "Hassan portfolio password reset",
-    text: `A password reset was requested for the Hassan portfolio admin.\n\nReset link (valid for 1 hour):\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
+    subject: "Hassaan FunLab password reset",
+    text: `A password reset was requested for the Hassaan FunLab admin.\n\nReset link (valid for 1 hour):\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
   });
 
   return jsonOk(generic);

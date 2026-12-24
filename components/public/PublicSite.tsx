@@ -8,6 +8,8 @@ import { VisitorMessaging } from "@/components/public/VisitorMessaging";
 import { SharedAuthNav } from "@/components/public/SharedAuthNav";
 import { FunQuiz } from "@/components/public/FunQuiz";
 import { FunQuizBadge } from "@/components/public/FunQuizBadge";
+import { FunLabWelcome } from "@/components/public/FunLabWelcome";
+import { BRAND_LOGO, BRAND_NAME, BRAND_OWNER, BRAND_TAGLINE } from "@/lib/brand";
 
 type PublicData = Awaited<ReturnType<typeof import("@/lib/data").getPublicSiteData>>;
 
@@ -52,6 +54,7 @@ export function PublicSite({
 
   return (
     <>
+      <FunLabWelcome />
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -66,11 +69,13 @@ export function PublicSite({
 
       <header className="site-header" id="top">
         <nav className="navbar" aria-label="Primary">
-          <a className="brand" href="#top" data-cursor="link">
-            <span className="brand-mark" aria-hidden="true">
-              H
+          <a className="brand" href="#top" data-cursor="link" aria-label={BRAND_NAME}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="brand-logo" src={BRAND_LOGO} alt="" width={42} height={42} />
+            <span className="brand-text">
+              {BRAND_NAME}
+              <small>{BRAND_TAGLINE}</small>
             </span>
-            <span className="brand-text">{profile?.displayName || "Hassan"}</span>
           </a>
           <button
             className="nav-toggle"
@@ -193,7 +198,8 @@ export function PublicSite({
         <section className="hero" id="intro" aria-label="Introduction">
           <div className="hero-glow" aria-hidden="true" />
           <div className="hero-inner">
-            <p className="hero-brand">{profile?.displayName || "Hassan"}</p>
+            <p className="hero-brand">{BRAND_NAME}</p>
+            <p className="hero-tagline">{BRAND_TAGLINE}</p>
             <div className="typewriter" aria-live="polite">
               <div className="typewriter-line-track" aria-hidden="true">
                 <span className="typewriter-line" />
@@ -207,7 +213,7 @@ export function PublicSite({
               className="explore-btn"
               href="#about"
               data-cursor="link"
-              aria-label="Explore more about Hassan"
+              aria-label="Explore more about Hassaan"
             >
               <span>Explore More</span>
               <span className="explore-arrow" aria-hidden="true">
@@ -220,7 +226,7 @@ export function PublicSite({
         <section className="section" id="motivation">
           <div className="container">
             <div className="contact-card reveal">
-              <p className="eyebrow">A message from Hassan</p>
+              <p className="eyebrow">A message from Hassaan</p>
               <h2 style={{ fontSize: "clamp(1.5rem, 3vw, 2.2rem)" }}>
                 {profile?.motivationalMessage}
               </h2>
@@ -283,7 +289,7 @@ export function PublicSite({
               </div>
               <div className="about-copy">
                 <p>{profile?.aboutText}</p>
-                <ul className="about-traits" aria-label="Hassan's strengths">
+                <ul className="about-traits" aria-label="Hassaan's strengths">
                   <li>Smart</li>
                   <li>Curious</li>
                   <li>Creative</li>
@@ -500,7 +506,7 @@ export function PublicSite({
               <p className="eyebrow">Play and learn</p>
               <h2>Fun Quiz</h2>
               <p className="section-lead">
-                Take a fun quiz and discover how well you know Hassan.
+                Take a fun quiz and discover how well you know Hassaan.
               </p>
             </header>
             <FunQuiz />
@@ -677,11 +683,13 @@ export function PublicSite({
 
       <footer className="site-footer">
         <div className="container footer-inner">
-          <p>{settings?.footerText}</p>
-          <p className="footer-year">
-            © {year} {profile?.displayName || "Hassan"}. All rights reserved.
+          <p>
+            {BRAND_NAME}. {BRAND_TAGLINE}
           </p>
-          <p className="footer-year">Contact managed by Hassan’s parent/guardian.</p>
+          <p className="footer-year">
+            © {year} {BRAND_NAME}. All rights reserved.
+          </p>
+          <p className="footer-year">Contact managed by {BRAND_OWNER}’s parent/guardian.</p>
         </div>
       </footer>
 
@@ -714,7 +722,7 @@ export function PublicSite({
 
       <SiteInteractions
         introLines={[
-          "My name is Hassan.",
+          "My name is Hassaan.",
           "I am 10 years old.",
           "I study in Class 5.",
           "I love learning, creating, and building amazing things.",

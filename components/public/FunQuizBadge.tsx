@@ -6,8 +6,8 @@ export function FunQuizBadge({ href = "/#fun-quiz" }: { href?: string }) {
       </span>
       <span className="fun-quiz-badge-copy">
         <span className="eyebrow">Fun Quiz</span>
-        <strong>How Well Do You Know Hassan?</strong>
-        <span>Take a fun quiz and discover how well you know Hassan.</span>
+        <strong>How Well Do You Know Hassaan?</strong>
+        <span>Take a fun quiz and discover how well you know Hassaan.</span>
       </span>
       <span className="btn btn-primary fun-quiz-badge-btn">Start the Quiz</span>
     </a>

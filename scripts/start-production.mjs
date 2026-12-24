@@ -29,5 +29,5 @@ run("npx", ["tsx", "scripts/seed-flash-questions.ts"]);
 run("node", ["scripts/set-public-project-urls.mjs"]);
 
 const port = process.env.PORT || "3000";
-console.log(`Starting Hassan portfolio on port ${port}...`);
+console.log(`Starting Hassaan FunLab on port ${port}...`);
 run("npx", ["next", "start", "-H", "0.0.0.0", "-p", port]);

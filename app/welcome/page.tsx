@@ -46,8 +46,8 @@ function WelcomeInner() {
   return (
     <div className="hassan-welcome-page">
       <div className="hassan-welcome-card">
-        <p className="hassan-welcome-kicker">Young Creator</p>
-        <h1 className="hassan-welcome-title">Welcome to Hassan’s website</h1>
+        <p className="hassan-welcome-kicker">Hassaan FunLab</p>
+        <h1 className="hassan-welcome-title">Welcome to Hassaan FunLab</h1>
         {ready && name ? (
           <p className="hassan-welcome-subtitle">
             Hi <strong>{name}</strong> — thanks for joining. Explore, learn, and create with me!
@@ -62,7 +62,7 @@ function WelcomeInner() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/hassan-welcome.jpg"
-            alt="Hassan"
+            alt="Hassaan"
             className="hassan-welcome-photo"
             width={900}
             height={1200}
@@ -70,7 +70,7 @@ function WelcomeInner() {
           />
         </div>
 
-        <p className="hassan-welcome-caption">Hassan · Young Web Creator</p>
+        <p className="hassan-welcome-caption">Hassaan FunLab · Play. Learn. Create. Explore.</p>
 
         <button type="button" className="hassan-welcome-btn" onClick={continueToSite}>
           Enter the website

@@ -4,7 +4,7 @@ import { prisma as defaultPrisma } from "@/lib/db";
 type DbClient = PrismaClient | Prisma.TransactionClient;
 
 export const ESSENTIAL_ABOUT_TEXT =
-  "Hi! I’m Hassan, a 10-year-old student studying in Class 5. I am curious, creative, and always excited to learn something new. I enjoy exploring technology, solving interesting problems, and creating websites. I believe that age should never stop anyone from learning, building, and achieving great things.";
+  "Hi! I’m Hassaan, a 10-year-old student studying in Class 5. I am curious, creative, and always excited to learn something new. I enjoy exploring technology, solving interesting problems, and creating websites. I believe that age should never stop anyone from learning, building, and achieving great things.";
 
 export const ESSENTIAL_MOTIVATIONAL_MESSAGE =
   "If I can start creating at 10, you can start too. Begin with one small idea, keep learning, and never be afraid of mistakes.";
@@ -264,7 +264,7 @@ const DEFAULT_BADGES = [
 
 const DEFAULT_INSPIRATION = [
   {
-    nickname: "Hassan",
+    nickname: "Hassaan",
     message: "Every expert was once a beginner.",
     status: "APPROVED" as const,
     featured: true,
@@ -443,7 +443,7 @@ export async function restoreDefaultWebsiteContent(
     where: { id: 1 },
     create: {
       id: 1,
-      displayName: "Hassan",
+      displayName: "Hassaan",
       age: 10,
       classLevel: "Class 5",
       introHeadline: "Young Web Creator",
@@ -452,7 +452,7 @@ export async function restoreDefaultWebsiteContent(
       safetyReminder: "Always ask a parent, guardian, or teacher before sharing anything online.",
     },
     update: {
-      displayName: "Hassan",
+      displayName: "Hassaan",
       age: 10,
       classLevel: "Class 5",
       introHeadline: "Young Web Creator",

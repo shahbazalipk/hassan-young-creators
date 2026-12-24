@@ -90,7 +90,7 @@ function LoginForm() {
       <header>
         <h1 className="text-2xl font-bold">Sign in</h1>
         <p className="mt-1 text-sm text-slate-500">
-          One account works on Hassan’s website, KidMind AI, and Flash Cards.
+          One account works on Hassaan FunLab, KidMind AI, and Flash Cards.
         </p>
       </header>
       <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border bg-white p-5 shadow-sm" noValidate>

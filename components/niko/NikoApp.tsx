@@ -404,7 +404,7 @@ export function NikoApp() {
           ))}
         </div>
         <a className="nico-home-link" href="/">
-          Back to Hassan’s site
+          Back to Hassaan FunLab
         </a>
       </aside>
 

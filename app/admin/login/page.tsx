@@ -90,7 +90,7 @@ function LoginForm() {
         <p className="text-sm uppercase tracking-[0.14em] text-blue-600">Parent / Guardian</p>
         <h1 className="mt-2 text-3xl font-bold">Admin Login</h1>
         <p className="mt-2 text-sm text-slate-500">
-          This area is only for Hassan’s parent or guardian. Children should not sign in here.
+          This area is only for Hassaan FunLab’s parent or guardian. Children should not sign in here.
         </p>
       </div>
       <label className="block text-sm font-semibold">

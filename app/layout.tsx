@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
 import { Nunito, Outfit } from "next/font/google";
+import {
+  BRAND_DESCRIPTION,
+  BRAND_DOMAIN,
+  BRAND_KEYWORDS,
+  BRAND_NAME,
+  BRAND_TAGLINE,
+} from "@/lib/brand";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -14,46 +21,91 @@ const nunito = Nunito({
   display: "swap",
 });
 
-const siteTitle = "Hassan — Young Creator & Web Builder";
-const siteDescription =
-  "Meet Hassan, a 10-year-old young creator building fun and educational websites.";
-const siteUrl = process.env.APP_URL || "http://localhost:3000";
+const googleVerification = process.env.GOOGLE_SITE_VERIFICATION || "";
 
 export const metadata: Metadata = {
-  title: siteTitle,
-  description: siteDescription,
-  metadataBase: new URL(siteUrl),
+  title: {
+    default: BRAND_NAME,
+    template: `%s · ${BRAND_NAME}`,
+  },
+  description: BRAND_DESCRIPTION,
+  keywords: BRAND_KEYWORDS,
+  metadataBase: new URL(BRAND_DOMAIN),
   alternates: {
     canonical: "/",
   },
+  applicationName: BRAND_NAME,
+  authors: [{ name: BRAND_NAME, url: BRAND_DOMAIN }],
+  creator: BRAND_NAME,
+  publisher: BRAND_NAME,
+  category: "education",
   openGraph: {
     type: "website",
-    url: siteUrl,
-    title: siteTitle,
-    description: siteDescription,
-    siteName: "Hassan Portfolio",
+    url: BRAND_DOMAIN,
+    title: BRAND_NAME,
+    description: `${BRAND_NAME}. ${BRAND_TAGLINE}`,
+    siteName: BRAND_NAME,
+    locale: "en_US",
     images: [
       {
-        url: "/og-preview.png",
-        width: 1200,
-        height: 630,
-        alt: "Hassan — Young Creator & Web Builder",
+        url: "/og-preview.jpg",
+        width: 1024,
+        height: 576,
+        alt: `${BRAND_NAME}. ${BRAND_TAGLINE}`,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: siteTitle,
-    description: siteDescription,
-    images: ["/og-preview.png"],
+    title: BRAND_NAME,
+    description: `${BRAND_NAME}. ${BRAND_TAGLINE}`,
+    images: ["/og-preview.jpg"],
   },
-  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }] },
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/brand/hassaan-funlab-logo.jpg", type: "image/jpeg" },
+    ],
+    apple: [{ url: "/brand/hassaan-funlab-logo.jpg" }],
+  },
+  verification: googleVerification ? { google: googleVerification } : undefined,
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: BRAND_NAME,
+      alternateName: BRAND_KEYWORDS,
+      url: BRAND_DOMAIN,
+      description: BRAND_DESCRIPTION,
+      inLanguage: "en",
+    },
+    {
+      "@type": "Organization",
+      name: BRAND_NAME,
+      url: BRAND_DOMAIN,
+      logo: `${BRAND_DOMAIN}/brand/hassaan-funlab-logo.jpg`,
+      slogan: BRAND_TAGLINE,
+    },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="dark" className={`${outfit.variable} ${nunito.variable}`}>
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
+        {children}
+      </body>
     </html>
   );
 }
