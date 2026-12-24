@@ -2047,6 +2047,101 @@ body.modal-open {
   font-weight: 800;
 }
 
+.weekly-challenge-modal-open {
+  overflow: hidden;
+}
+
+.weekly-challenge-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.weekly-challenge-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(6, 16, 24, 0.62);
+}
+
+.weekly-challenge-modal {
+  position: relative;
+  z-index: 1;
+  width: min(520px, 100%);
+  max-height: min(90vh, 720px);
+  overflow: auto;
+  padding: 1.2rem;
+  border-radius: 20px;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+
+.weekly-challenge-modal h3,
+.weekly-challenge-modal p,
+.weekly-challenge-modal label {
+  color: #0f172a;
+}
+
+.weekly-challenge-modal .weekly-challenge-input,
+.weekly-challenge-modal .weekly-challenge-input:hover,
+.weekly-challenge-modal .weekly-challenge-input:focus,
+.weekly-challenge-modal .weekly-challenge-input:active {
+  width: 100%;
+  display: block;
+  margin-top: 0.35rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #7f1d1d;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #b91c1c;
+  caret-color: #b91c1c;
+  -webkit-text-fill-color: #b91c1c;
+  opacity: 1;
+  font: inherit;
+  font-size: 16px;
+}
+
+.weekly-challenge-modal .weekly-challenge-input::placeholder {
+  color: #7f1d1d;
+  -webkit-text-fill-color: #7f1d1d;
+  opacity: 1;
+}
+
+.weekly-challenge-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+}
+
+.weekly-challenge-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.7rem 1.1rem;
+  border: 1px solid #7f1d1d;
+  border-radius: 999px;
+  color: #7f1d1d;
+  background: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.weekly-challenge-loading,
+.weekly-challenge-error {
+  margin: 0;
+  font-weight: 800;
+}
+
+.weekly-challenge-error {
+  color: #9b1c1c;
+}
+
 .weekly-challenge-complete,
 .weekly-challenge-submit {
   display: inline-flex;
@@ -2120,8 +2215,14 @@ body.modal-open {
   .weekly-challenge-search,
   .weekly-challenge-complete,
   .weekly-challenge-submit,
-  .weekly-challenges .weekly-challenge-input {
+  .weekly-challenge-cancel,
+  .weekly-challenges .weekly-challenge-input,
+  .weekly-challenge-modal .weekly-challenge-input {
     width: 100%;
+  }
+
+  .weekly-challenge-modal-actions {
+    grid-template-columns: 1fr;
   }
 }
 

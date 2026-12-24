@@ -21,7 +21,9 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json().catch(() => null);
   const parsed = challengeCompleteSchema.safeParse(body);
-  if (!parsed.success) return jsonError("Please complete the form carefully.");
+  if (!parsed.success) {
+    return jsonError("Please fill in Nickname, What did you try?, and Why did you try it?.");
+  }
 
   const csrfFail = requireCsrf(parsed.data.csrfToken);
   if (csrfFail) return csrfFail;
@@ -31,24 +33,39 @@ export async function POST(request: NextRequest) {
   });
   if (!challenge) return jsonError("That challenge is not available.");
 
-  const nicknameCheck = filterChildSafeText(parsed.data.nickname || "Anonymous Creator");
-  const noteCheck = filterChildSafeText(parsed.data.note);
-  if (!nicknameCheck.ok) return jsonError(nicknameCheck.reason || "Unsafe nickname.");
-  if (!noteCheck.ok) return jsonError(noteCheck.reason || "Unsafe note.");
+  const nickname = parsed.data.nickname.trim();
+  const tried = (parsed.data.tried || parsed.data.note || "").trim();
+  const why = (parsed.data.why || "").trim();
+  if (!nickname || !tried || (!why && !parsed.data.note)) {
+    return jsonError("Please fill in Nickname, What did you try?, and Why did you try it?.");
+  }
 
-  await prisma.challengeSubmission.create({
-    data: {
-      challengeId: challenge.id,
-      nickname: nicknameCheck.cleaned || "Anonymous Creator",
-      note: noteCheck.cleaned,
-      status: "PENDING",
-      ipHash,
-    },
-  });
+  const nicknameCheck = filterChildSafeText(nickname);
+  const triedCheck = filterChildSafeText(tried);
+  const whyCheck = why ? filterChildSafeText(why) : { ok: true, cleaned: "" };
+  if (!nicknameCheck.ok) return jsonError(nicknameCheck.reason || "Please choose a different nickname.");
+  if (!triedCheck.ok) return jsonError(triedCheck.reason || "Please rewrite what you tried.");
+  if (!whyCheck.ok) return jsonError(whyCheck.reason || "Please rewrite why you tried it.");
+
+  let submission;
+  try {
+    submission = await prisma.challengeSubmission.create({
+      data: {
+        challengeId: challenge.id,
+        nickname: nicknameCheck.cleaned,
+        note: triedCheck.cleaned,
+        reason: whyCheck.cleaned,
+        status: "PENDING",
+        ipHash,
+      },
+    });
+  } catch {
+    return jsonError("Could not save your submission. Please try again.", 500);
+  }
 
   return jsonOk({
-    message:
-      "Awesome effort! Your challenge note was sent for parent/guardian approval. Celebrate your progress!",
-    celebrate: true,
+    submissionId: submission.id,
+    status: "PENDING",
+    message: "Your submission has been sent to the admin for approval.",
   });
 }

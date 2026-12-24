@@ -9,12 +9,21 @@ export const loginSchema = z.object({
   csrfToken: z.string().min(10),
 });
 
-export const challengeCompleteSchema = z.object({
-  challengeId: z.string().min(1),
-  nickname: z.string().min(1).max(40).default("Anonymous Creator"),
-  note: z.string().min(3).max(300),
-  csrfToken: z.string().min(10),
-});
+export const challengeCompleteSchema = z
+  .object({
+    challengeId: z.string().min(1),
+    nickname: z.string().trim().min(1).max(40),
+    tried: z.string().trim().min(1).max(300).optional(),
+    why: z.string().trim().min(1).max(300).optional(),
+    note: z.string().trim().min(1).max(300).optional(),
+    csrfToken: z.string().min(10),
+  })
+  .refine((value) => Boolean(value.tried || value.note), {
+    message: "Please say what you tried.",
+  })
+  .refine((value) => Boolean(value.why || value.note), {
+    message: "Please say why you tried it.",
+  });
 
 export const projectSchema = z.object({
   title: z.string().min(2).max(120),

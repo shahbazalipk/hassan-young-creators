@@ -301,6 +301,7 @@ model ChallengeSubmission {
   challenge   Challenge        @relation(fields: [challengeId], references: [id], onDelete: Cascade)
   nickname    String           @default("Anonymous Creator")
   note        String
+  reason      String           @default("")
   status      SubmissionStatus @default(PENDING)
   ipHash      String?
   createdAt   DateTime         @default(now())

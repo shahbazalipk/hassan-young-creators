@@ -122,7 +122,9 @@ function ModerationManager() {
         items={data.challenges}
         draft={draft}
         setEdits={setEdits}
-        getMessage={(item) => item.note}
+        getMessage={(item) =>
+          [item.note, item.reason ? `Why: ${item.reason}` : ""].filter(Boolean).join(" — ")
+        }
         subtitle={(item) => item.challenge?.title}
         onAction={moderate}
         onDelete={(item) =>
