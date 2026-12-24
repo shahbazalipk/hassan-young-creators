@@ -15,7 +15,12 @@ function hfHeaders(apiKey: string): Record<string, string> {
 async function readGradioResult(response: Response): Promise<unknown> {
   const text = await response.text();
   if (/event:\s*error/i.test(text)) {
-    if (/ZeroGPU|quota/i.test(text)) {
+    const dataLine = text
+      .split("\n")
+      .map((line) => line.trim())
+      .find((line) => line.startsWith("data:"));
+    const payload = dataLine ? dataLine.slice(5).trim() : "";
+    if (/ZeroGPU|quota/i.test(text) || payload === "null" || payload === "") {
       throw new Error("The free image editor has reached today's limit. Please try again later.");
     }
     throw new Error("The image editor could not finish that change. Please retry.");
@@ -117,7 +122,12 @@ async function editWithHuggingface(prompt: string, image: Buffer, apiKey: string
       )) as Array<GradioFile | number | string>;
       const file = [...payload].reverse().find((item) => item && typeof item === "object") as GradioFile | undefined;
       return downloadGradioImage(pixBase, file, apiKey);
-    } catch {
+    } catch (pixError) {
+      const qwenMessage = qwenError instanceof Error ? qwenError.message : "";
+      const pixMessage = pixError instanceof Error ? pixError.message : "";
+      if (/today's limit/i.test(qwenMessage) || /today's limit/i.test(pixMessage)) {
+        throw new Error("The free image editor has reached today's limit. Please try again later.");
+      }
       throw qwenError;
     }
   }

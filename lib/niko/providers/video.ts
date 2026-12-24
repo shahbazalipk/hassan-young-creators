@@ -34,7 +34,7 @@ async function readGradioResult(response: Response): Promise<unknown> {
       .map((line) => line.trim())
       .find((line) => line.startsWith("data:"));
     const payload = dataLine ? dataLine.slice(5).trim() : "";
-    if (/ZeroGPU|quota/i.test(payload) || /ZeroGPU|quota/i.test(text)) {
+    if (/ZeroGPU|quota/i.test(payload) || /ZeroGPU|quota/i.test(text) || payload === "null" || payload === "") {
       throw new Error("The free video service has reached today's limit. Please try again later.");
     }
     throw new Error("The video provider could not finish that clip. Please retry.");
