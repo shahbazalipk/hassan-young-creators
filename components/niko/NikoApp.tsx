@@ -21,7 +21,7 @@ type Asset = {
 };
 type Features = { voiceEnabled: boolean; uploadsEnabled: boolean; ttsEnabled: boolean };
 type View = "chat" | "image" | "video" | "library" | "settings";
-type ProviderInfo = { configured?: boolean; enabled?: boolean; setupMessage?: string };
+type ProviderInfo = { configured?: boolean; enabled?: boolean; disabledByAdmin?: boolean; setupMessage?: string };
 
 const SUGGESTIONS = [
   "Explain this simply",
@@ -81,26 +81,44 @@ export function NikoApp() {
     [csrf]
   );
 
-  async function bootstrap() {
-    const data = await readJson(await fetch("/api/niko/bootstrap", { cache: "no-store" }));
-    setCsrf(data.csrfToken);
-    setChats(data.chats || []);
-    setAssets(data.assets || []);
-    setIsAdmin(data.isAdmin === true);
-    setProviders(data.providers || {});
-    setSetupMessage(data.providers?.chat?.configured ? "" : data.providers?.chat?.setupMessage || "");
-    setFeatures(data.features || { voiceEnabled: true, uploadsEnabled: true, ttsEnabled: true });
-    setCustomInstructions(data.preferences?.customInstructions || "");
-    setPreferredModel(data.preferences?.preferredModel || data.settings?.chatModel || "");
+  async function bootstrap(statusOnly = false) {
+    let lastError: Error | null = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const data = await readJson(await fetch("/api/niko/bootstrap", { cache: "no-store" }));
+        setCsrf(data.csrfToken);
+        setIsAdmin(data.isAdmin === true);
+        setProviders(data.providers || {});
+        const chat = data.providers?.chat;
+        const appOff = data.nicoEnabled === false || data.providers?.nicoEnabled === false;
+        if (appOff || chat?.disabledByAdmin) {
+          setSetupMessage(chat?.setupMessage || "Nico AI is turned off by the administrator.");
+        } else {
+          setSetupMessage("");
+        }
+        setFeatures(data.features || { voiceEnabled: true, uploadsEnabled: true, ttsEnabled: true });
+        if (!statusOnly) {
+          setChats(data.chats || []);
+          setAssets(data.assets || []);
+          setCustomInstructions(data.preferences?.customInstructions || "");
+          setPreferredModel(data.preferences?.preferredModel || data.settings?.chatModel || "");
+        }
+        setError("");
+        return;
+      } catch (err) {
+        lastError = err instanceof Error ? err : new Error("Nico AI could not connect. Retrying…");
+        await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+      }
+    }
+    throw lastError || new Error("Nico AI could not connect. Please retry.");
   }
 
   useEffect(() => {
-    bootstrap().catch((err) => setError(err.message));
+    bootstrap().catch((err) => setError(err.message || "Nico AI could not connect. Please retry."));
     const recheck = () => {
-      fetch("/api/niko/bootstrap", { cache: "no-store", credentials: "same-origin" })
-        .then((res) => res.json())
-        .then((data) => setIsAdmin(data?.isAdmin === true))
-        .catch(() => setIsAdmin(false));
+      bootstrap(true).catch(() => {
+        setError("Nico AI could not connect. Please retry.");
+      });
     };
     window.addEventListener("focus", recheck);
     const timer = window.setInterval(recheck, 8000);
@@ -236,18 +254,35 @@ export function NikoApp() {
       setMessages((current) => [...current, { role: "user", content: userText }, { role: "assistant", content: "" }]);
     }
     try {
-      await streamReply({
-        chatId,
-        message: userText,
-        assetIds: pendingAssets.map((asset) => asset.id),
-        model: preferredModel,
-        editMessageId: editingId || undefined,
-      });
+      try {
+        await streamReply({
+          chatId,
+          message: userText,
+          assetIds: pendingAssets.map((asset) => asset.id),
+          model: preferredModel,
+          editMessageId: editingId || undefined,
+        });
+      } catch (firstError) {
+        if ((firstError as Error).name === "AbortError") throw firstError;
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        await streamReply({
+          chatId,
+          message: userText,
+          assetIds: pendingAssets.map((asset) => asset.id),
+          model: preferredModel,
+          editMessageId: editingId || undefined,
+        });
+      }
       setPendingAssets([]);
       setEditingId(null);
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
-        setError(err instanceof Error ? err.message : "Chat failed.");
+        const message = err instanceof Error ? err.message : "Chat failed.";
+        setError(
+          /turned off by the administrator/i.test(message)
+            ? message
+            : message || "Nico AI chat is temporarily unavailable. Please try again in a moment."
+        );
       }
       setMessages((current) =>
         current.filter((message, index) => !(index === current.length - 1 && !message.content))

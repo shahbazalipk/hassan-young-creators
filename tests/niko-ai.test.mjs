@@ -21,6 +21,8 @@ test("document extraction reads text and simple PDF literals", () => {
 test("setup messages stay visitor-safe and never ask for API keys", () => {
   assert.match(nikoSetupMessage("chat"), /temporarily unavailable/);
   assert.match(nikoSetupMessage("image", "disabled"), /turned off by the administrator/);
+  assert.match(nikoSetupMessage("chat", "app-disabled"), /turned off by the administrator/);
+  assert.equal(nikoSetupMessage("chat").toLowerCase().includes("administrator"), false);
   assert.equal(nikoSetupMessage("chat").toLowerCase().includes("api key"), false);
   assert.equal(nikoSetupMessage("video").toLowerCase().includes("api key"), false);
 });

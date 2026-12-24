@@ -12,6 +12,7 @@ type AdminPayload = {
     chatModel: string;
     imageModel: string;
     videoModel: string;
+    nicoEnabled: boolean;
     chatEnabled: boolean;
     imageEnabled: boolean;
     videoEnabled: boolean;
@@ -27,9 +28,10 @@ type AdminPayload = {
     ttsEnabled: boolean;
   };
   providers: {
-    chat: { configured: boolean; enabled?: boolean; source?: string; adapter?: string };
-    image: { configured: boolean; enabled?: boolean; source?: string; adapter?: string };
-    video: { configured: boolean; enabled?: boolean; source?: string; adapter?: string };
+    nicoEnabled?: boolean;
+    chat: { configured: boolean; enabled?: boolean; disabledByAdmin?: boolean; source?: string; adapter?: string };
+    image: { configured: boolean; enabled?: boolean; disabledByAdmin?: boolean; source?: string; adapter?: string };
+    video: { configured: boolean; enabled?: boolean; disabledByAdmin?: boolean; source?: string; adapter?: string };
     storage: { mode: string };
   };
   keys: {
@@ -128,11 +130,13 @@ export function NikoAdmin() {
 
   function statusLabel(kind: "chat" | "image" | "video") {
     const provider = data?.providers[kind];
-    if (!provider?.enabled) return "Disconnected · turned off";
-    if (provider.configured) {
+    if (data?.settings.nicoEnabled === false || provider?.disabledByAdmin || provider?.enabled === false) {
+      return "Disconnected · turned off by administrator";
+    }
+    if (provider?.configured) {
       return `Connected · ${provider.source === "free" ? "free fallback" : provider.source || "server"}`;
     }
-    return "Disconnected";
+    return "Disconnected · provider unavailable";
   }
 
   if (error && !data) {
@@ -164,6 +168,13 @@ export function NikoAdmin() {
 
       <section>
         <h2>AI Provider Settings</h2>
+        <p>
+          Nico AI is {data.settings.nicoEnabled ? "ON" : "OFF"}. Visitors can chat only while it is ON
+          and a provider is available.
+        </p>
+        <button type="button" onClick={() => save({ nicoEnabled: !data.settings.nicoEnabled })}>
+          {data.settings.nicoEnabled ? "Turn Nico AI OFF" : "Turn Nico AI ON"}
+        </button>
         <p>{data.keys.note}</p>
         <p>Visitors never enter API keys. Leave a key field blank to keep the saved key, or use the free fallback.</p>
         <p>For more reliable image editing and video, paste a free Hugging Face token in the video key field. Get one at https://huggingface.co/settings/tokens</p>

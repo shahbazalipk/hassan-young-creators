@@ -637,6 +637,7 @@ model NikoSetting {
   chatModel            String  @default("")
   imageModel           String  @default("")
   videoModel           String  @default("")
+  nicoEnabled          Boolean @default(true)
   chatEnabled          Boolean @default(true)
   imageEnabled         Boolean @default(true)
   videoEnabled         Boolean @default(true)

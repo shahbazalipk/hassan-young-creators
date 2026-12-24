@@ -1,4 +1,4 @@
-import { jsonOk } from "@/lib/api";
+import { jsonError, jsonOk } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { createCsrfToken } from "@/lib/csrf";
@@ -12,6 +12,14 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET() {
+  try {
+    return await loadBootstrap();
+  } catch {
+    return jsonError("Nico AI could not connect. Please retry.", 503);
+  }
+}
+
+async function loadBootstrap() {
   const workspace = await getOrCreateWorkspace();
   const session = await getSession();
   if (!session.csrfToken) {
@@ -48,6 +56,7 @@ export async function GET() {
     isAdmin: Boolean(admin),
     unlimitedMode: unlimited,
     unlimitedSetting: settings.unlimitedMode,
+    nicoEnabled: settings.nicoEnabled !== false,
     providers: await publicProviderStatus(),
     ffmpeg,
     settings: {

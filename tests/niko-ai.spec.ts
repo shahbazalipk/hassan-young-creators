@@ -12,6 +12,8 @@ test("Nico AI opens directly to chat and keeps admin protected", async ({ page }
   await expect(page.getByRole("button", { name: "Image" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Video" })).toBeVisible();
   await expect(page.getByText("Nico AI chat is not connected yet")).toHaveCount(0);
+  await expect(page.getByText("turned off by the administrator")).toHaveCount(0);
+  await expect(page.getByText("Server Offline")).toHaveCount(0);
 
   await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
 

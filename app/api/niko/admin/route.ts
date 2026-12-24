@@ -54,9 +54,10 @@ export async function GET() {
       chatModel: settings.chatModel,
       imageModel: settings.imageModel,
       videoModel: settings.videoModel,
-      chatEnabled: settings.chatEnabled,
-      imageEnabled: settings.imageEnabled,
-      videoEnabled: settings.videoEnabled,
+      nicoEnabled: settings.nicoEnabled !== false,
+      chatEnabled: settings.chatEnabled !== false,
+      imageEnabled: settings.imageEnabled !== false,
+      videoEnabled: settings.videoEnabled !== false,
       chatBaseUrl: settings.chatBaseUrl,
       imageBaseUrl: settings.imageBaseUrl,
       videoBaseUrl: settings.videoBaseUrl,
@@ -106,6 +107,7 @@ export async function PATCH(request: Request) {
     chatModel?: string;
     imageModel?: string;
     videoModel?: string;
+    nicoEnabled?: boolean;
     chatEnabled?: boolean;
     imageEnabled?: boolean;
     videoEnabled?: boolean;
@@ -143,6 +145,7 @@ export async function PATCH(request: Request) {
       chatModel: body.chatModel?.slice(0, 80),
       imageModel: body.imageModel?.slice(0, 80),
       videoModel: body.videoModel?.slice(0, 80),
+      nicoEnabled: typeof body.nicoEnabled === "boolean" ? body.nicoEnabled : undefined,
       chatEnabled: typeof body.chatEnabled === "boolean" ? body.chatEnabled : undefined,
       imageEnabled: typeof body.imageEnabled === "boolean" ? body.imageEnabled : undefined,
       videoEnabled: typeof body.videoEnabled === "boolean" ? body.videoEnabled : undefined,
@@ -187,6 +190,7 @@ export async function PATCH(request: Request) {
       chatProvider: updated.chatProvider,
       imageProvider: updated.imageProvider,
       videoProvider: updated.videoProvider,
+      nicoEnabled: updated.nicoEnabled,
       chatEnabled: updated.chatEnabled,
       imageEnabled: updated.imageEnabled,
       videoEnabled: updated.videoEnabled,

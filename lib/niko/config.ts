@@ -53,7 +53,13 @@ export async function getHuggingfaceToken(): Promise<string> {
   );
 }
 
-export function nikoSetupMessage(kind: NikoProviderKind, reason: "disabled" | "unavailable" = "unavailable"): string {
+export function nikoSetupMessage(
+  kind: NikoProviderKind,
+  reason: "disabled" | "unavailable" | "app-disabled" = "unavailable"
+): string {
+  if (reason === "app-disabled") {
+    return "Nico AI is turned off by the administrator.";
+  }
   if (reason === "disabled") {
     if (kind === "chat") return "Chat is turned off by the administrator.";
     if (kind === "image") return "Image tools are turned off by the administrator.";
@@ -68,20 +74,27 @@ export function nikoSetupMessage(kind: NikoProviderKind, reason: "disabled" | "u
   return "Video generation is temporarily unavailable. Please try again in a moment.";
 }
 
+function disabledProvider(kind: NikoProviderKind, appDisabled: boolean): NikoProviderConfig {
+  return {
+    kind,
+    adapter: "disabled",
+    configured: false,
+    enabled: false,
+    source: "none",
+    baseUrl: "",
+    model: "",
+    apiKey: "",
+    setupMessage: nikoSetupMessage(kind, appDisabled ? "app-disabled" : "disabled"),
+  };
+}
+
 export async function getChatProviderConfig(modelOverride?: string): Promise<NikoProviderConfig> {
   const settings = await getNikoSettings();
+  if (settings.nicoEnabled === false) {
+    return disabledProvider("chat", true);
+  }
   if (settings.chatEnabled === false) {
-    return {
-      kind: "chat",
-      adapter: "disabled",
-      configured: false,
-      enabled: false,
-      source: "none",
-      baseUrl: "",
-      model: "",
-      apiKey: "",
-      setupMessage: nikoSetupMessage("chat", "disabled"),
-    };
+    return disabledProvider("chat", false);
   }
 
   const adminKey = decryptSecret(settings.chatApiKeyEnc);
@@ -121,18 +134,11 @@ export async function getChatProviderConfig(modelOverride?: string): Promise<Nik
 
 export async function getImageProviderConfig(modelOverride?: string): Promise<NikoProviderConfig> {
   const settings = await getNikoSettings();
+  if (settings.nicoEnabled === false) {
+    return disabledProvider("image", true);
+  }
   if (settings.imageEnabled === false) {
-    return {
-      kind: "image",
-      adapter: "disabled",
-      configured: false,
-      enabled: false,
-      source: "none",
-      baseUrl: "",
-      model: "",
-      apiKey: "",
-      setupMessage: nikoSetupMessage("image", "disabled"),
-    };
+    return disabledProvider("image", false);
   }
 
   const adminKey = decryptSecret(settings.imageApiKeyEnc);
@@ -172,18 +178,11 @@ export async function getImageProviderConfig(modelOverride?: string): Promise<Ni
 
 export async function getVideoProviderConfig(modelOverride?: string): Promise<NikoProviderConfig> {
   const settings = await getNikoSettings();
+  if (settings.nicoEnabled === false) {
+    return disabledProvider("video", true);
+  }
   if (settings.videoEnabled === false) {
-    return {
-      kind: "video",
-      adapter: "disabled",
-      configured: false,
-      enabled: false,
-      source: "none",
-      baseUrl: "",
-      model: "",
-      apiKey: "",
-      setupMessage: nikoSetupMessage("video", "disabled"),
-    };
+    return disabledProvider("video", false);
   }
 
   const adminKey = decryptSecret(settings.videoApiKeyEnc);
@@ -252,6 +251,7 @@ function publicProvider(config: NikoProviderConfig) {
   return {
     configured: config.configured,
     enabled: config.enabled,
+    disabledByAdmin: config.enabled === false,
     adapter: config.adapter,
     model: config.model,
     source: config.source,
@@ -260,6 +260,7 @@ function publicProvider(config: NikoProviderConfig) {
 }
 
 export async function publicProviderStatus() {
+  const settings = await getNikoSettings();
   const [chat, image, video] = await Promise.all([
     getChatProviderConfig(),
     getImageProviderConfig(),
@@ -267,6 +268,8 @@ export async function publicProviderStatus() {
   ]);
   const s3 = getS3Config();
   return {
+    nicoEnabled: settings.nicoEnabled !== false,
+    online: true,
     chat: publicProvider(chat),
     image: publicProvider(image),
     video: publicProvider(video),

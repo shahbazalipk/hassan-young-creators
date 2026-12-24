@@ -37,12 +37,41 @@ export async function getOrCreateWorkspace() {
   return created;
 }
 
+function enabledOrDefault(value: boolean | null | undefined): boolean {
+  return value !== false;
+}
+
 export async function getNikoSettings() {
-  return prisma.nikoSetting.upsert({
+  const settings = await prisma.nikoSetting.upsert({
     where: { id: "default" },
     create: { id: "default" },
     update: {},
   });
+
+  const patch: {
+    nicoEnabled?: boolean;
+    chatEnabled?: boolean;
+    imageEnabled?: boolean;
+    videoEnabled?: boolean;
+  } = {};
+  if (settings.nicoEnabled == null) patch.nicoEnabled = true;
+  if (settings.chatEnabled == null) patch.chatEnabled = true;
+  if (settings.imageEnabled == null) patch.imageEnabled = true;
+  if (settings.videoEnabled == null) patch.videoEnabled = true;
+  if (Object.keys(patch).length) {
+    return prisma.nikoSetting.update({
+      where: { id: settings.id },
+      data: patch,
+    });
+  }
+
+  return {
+    ...settings,
+    nicoEnabled: enabledOrDefault(settings.nicoEnabled),
+    chatEnabled: enabledOrDefault(settings.chatEnabled),
+    imageEnabled: enabledOrDefault(settings.imageEnabled),
+    videoEnabled: enabledOrDefault(settings.videoEnabled),
+  };
 }
 
 export async function isOwnerUnlimited(workspaceUserId?: string | null): Promise<boolean> {
