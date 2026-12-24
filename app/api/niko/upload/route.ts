@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const guard = await guardNikoMutation(request, "upload", 30);
   if (guard.error || !guard.workspace) return guard.error!;
   const settings = await getNikoSettings();
-  if (!settings.uploadsEnabled) return jsonError("File uploads are turned off in Nico AI settings.");
+  if (!settings.uploadsEnabled) return jsonError("File uploads are turned off in Neko AI settings.");
 
   const form = await request.formData();
   const file = form.get("file");
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   } else {
     return jsonError("Please upload an image, document, video, or audio file.");
   }
-  if (buffer.length > max) return jsonError("That file is too large for Nico AI.");
+  if (buffer.length > max) return jsonError("That file is too large for Neko AI.");
 
   let width: number | null = null;
   let height: number | null = null;
@@ -78,6 +78,8 @@ export async function POST(request: Request) {
     width,
     height,
     projectId: typeof form.get("projectId") === "string" ? String(form.get("projectId")) : null,
+    chatId: typeof form.get("chatId") === "string" ? String(form.get("chatId")) : null,
+    source: "uploaded",
   });
 
   return jsonOk({ asset: publicAsset(asset) });

@@ -42,7 +42,7 @@ export async function GET(request: Request) {
         : {}),
     },
     orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }],
-    take: 80,
+    take: 200,
   });
   return jsonOk({ chats: chats.map(publicChat) });
 }

@@ -13,6 +13,8 @@ export async function saveNikoAsset(options: {
   width?: number | null;
   height?: number | null;
   durationMs?: number | null;
+  source?: string | null;
+  favorite?: boolean;
 }) {
   const id = `na_${randomToken(12)}`;
   const storageKey = makeStorageKey(options.workspaceId, id, options.filename);
@@ -31,6 +33,8 @@ export async function saveNikoAsset(options: {
       width: options.width || null,
       height: options.height || null,
       durationMs: options.durationMs || null,
+      source: options.source || "uploaded",
+      favorite: options.favorite === true,
     },
   });
 }
@@ -45,7 +49,10 @@ export function publicAsset(asset: {
   shareToken: string | null;
   projectId: string | null;
   chatId: string | null;
+  favorite?: boolean;
+  source?: string | null;
 }) {
+  const generated = asset.source === "generated" || /^niko-|^neko-/.test(asset.filename);
   return {
     id: asset.id,
     kind: asset.kind,
@@ -56,6 +63,8 @@ export function publicAsset(asset: {
     shareToken: asset.shareToken,
     projectId: asset.projectId,
     chatId: asset.chatId,
+    favorite: asset.favorite === true,
+    source: generated ? "generated" : asset.source || "uploaded",
     url: `/api/niko/assets/${asset.id}/file`,
     downloadUrl: `/api/niko/assets/${asset.id}/file?download=1`,
   };

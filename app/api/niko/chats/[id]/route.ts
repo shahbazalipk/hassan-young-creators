@@ -23,6 +23,7 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
         role: message.role,
         content: message.content,
         attachments: JSON.parse(message.attachments || "[]"),
+        feedback: message.feedback || "",
         createdAt: message.createdAt.toISOString(),
       })),
     },

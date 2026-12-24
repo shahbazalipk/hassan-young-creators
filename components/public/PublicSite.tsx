@@ -154,8 +154,8 @@ export function PublicSite({
               </a>
             </li>
             <li>
-              <a href="/nico-ai" data-cursor="link">
-                Nico AI
+              <a href="/neko-ai" data-cursor="link">
+                Neko AI
               </a>
             </li>
             <li>
@@ -245,16 +245,16 @@ export function PublicSite({
 
         <section className="section niko-ai-teaser" id="niko-ai">
           <div className="container">
-            <a className="glass-card niko-ai-card reveal" href="/nico-ai" data-cursor="link">
+            <a className="glass-card niko-ai-card reveal" href="/neko-ai" data-cursor="link">
               <span className="niko-ai-card-icon" aria-hidden="true">
                 ✦
               </span>
               <span className="niko-ai-card-copy">
                 <span className="eyebrow">Conversational AI</span>
-                <strong>Nico AI</strong>
-                <span>Hi, I’m Nico AI. How can I help you today?</span>
+                <strong>Neko AI</strong>
+                <span>What can I help with?</span>
               </span>
-              <span className="btn btn-primary">Open Nico AI</span>
+              <span className="btn btn-primary">Open Neko AI</span>
             </a>
           </div>
         </section>

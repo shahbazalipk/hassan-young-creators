@@ -53,6 +53,8 @@ export async function processNikoJob(jobId: string): Promise<void> {
         mimeType: "video/mp4",
         body,
         projectId: typeof input.projectId === "string" ? input.projectId : null,
+        chatId: typeof input.chatId === "string" ? input.chatId : null,
+        source: "generated",
       });
       await setJob(jobId, {
         status: "succeeded",
@@ -80,6 +82,8 @@ export async function processNikoJob(jobId: string): Promise<void> {
         mimeType: "video/mp4",
         body: video,
         projectId: typeof input.projectId === "string" ? input.projectId : null,
+        chatId: typeof input.chatId === "string" ? input.chatId : null,
+        source: "generated",
       });
       await setJob(jobId, {
         status: "succeeded",
@@ -111,7 +115,7 @@ export async function processNikoJob(jobId: string): Promise<void> {
       } else if (action === "compress") {
         output = await compressVideo(body, onProgress);
       } else if (action === "subtitles") {
-        output = await addSubtitles(body, String(input.srt || "1\n00:00:00,000 --> 00:00:02,000\nHello from Nico AI\n"), onProgress);
+        output = await addSubtitles(body, String(input.srt || "1\n00:00:00,000 --> 00:00:02,000\nHello from Neko AI\n"), onProgress);
       } else if (action === "audio") {
         const audioId = String(input.audioAssetId || "");
         const audio = await loadAssetBuffer(job.workspaceId, audioId);

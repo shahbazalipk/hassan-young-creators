@@ -57,7 +57,7 @@ export async function streamChatCompletion(options: {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       return streamChatCompletion({ ...options, retried: true });
     }
-    throw new Error("Nico AI chat is temporarily unavailable. Please try again in a moment.");
+    throw new Error("Neko AI chat is temporarily unavailable. Please try again in a moment.");
   }
 
   if (
@@ -146,7 +146,7 @@ export async function completeChat(options: {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       return completeChat({ ...options, retried: true });
     }
-    throw new Error("Nico AI chat is temporarily unavailable. Please try again in a moment.");
+    throw new Error("Neko AI chat is temporarily unavailable. Please try again in a moment.");
   }
   if (!options.retried && (upstream.status === 402 || upstream.status === 429 || upstream.status >= 500)) {
     const retryAfter = Number(upstream.headers.get("retry-after") || (upstream.status >= 500 ? "2" : "45"));

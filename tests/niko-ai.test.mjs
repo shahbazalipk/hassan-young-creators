@@ -4,6 +4,7 @@ import { checkNikoPrompt } from "../lib/niko/safety.ts";
 import { extractDocumentText, extractPdfText } from "../lib/niko/documents.ts";
 import { nikoSetupMessage } from "../lib/niko/config.ts";
 import { renderMarkdown } from "../lib/niko/markdown.ts";
+import { detectNekoIntent } from "../lib/niko/intent.ts";
 
 test("Niko safety allows friendly prompts and blocks unsafe ones", () => {
   assert.equal(checkNikoPrompt("Explain photosynthesis simply").ok, true);
@@ -31,4 +32,16 @@ test("markdown renderer supports code blocks and tables", () => {
   const html = renderMarkdown("```js\nconsole.log(1)\n```\n\n| A | B |\n| - | - |\n| 1 | 2 |");
   assert.match(html, /<pre><code/);
   assert.match(html, /<table>/);
+});
+
+test("Neko AI automatically routes image, edit, video, and document requests", () => {
+  assert.equal(detectNekoIntent("Create a picture of a beautiful house").type, "image-generate");
+  assert.equal(detectNekoIntent("Create a video of a flying car").type, "video-generate");
+  assert.equal(
+    detectNekoIntent("Remove the background from this picture", [{ id: "img1", kind: "image" }]).type,
+    "image-background"
+  );
+  assert.equal(detectNekoIntent("Animate this picture", [{ id: "img1", kind: "image" }]).type, "image-to-video");
+  assert.equal(detectNekoIntent("Explain this PDF", [{ id: "doc1", kind: "document" }]).type, "document");
+  assert.equal(detectNekoIntent("What is photosynthesis?").type, "chat");
 });

@@ -1,4 +1,4 @@
-/** Safety checks for Nico AI. Normal harmless questions are allowed through. */
+/** Safety checks for Neko AI. Normal harmless questions are allowed through. */
 
 const BLOCKED_PATTERNS: RegExp[] = [
   /\b(suicide|self[-\s]?harm|kill myself|end my life)\b/i,
@@ -27,7 +27,7 @@ export function checkNikoPrompt(text: string, maxLength = 4000): NikoSafetyResul
       return {
         ok: false,
         guidance: "safety",
-        reason: "Nico AI can’t help with harmful, dangerous, or illegal requests. Try a different question.",
+        reason: "Neko AI can’t help with harmful, dangerous, or illegal requests. Try a different question.",
       };
     }
   }
@@ -36,7 +36,7 @@ export function checkNikoPrompt(text: string, maxLength = 4000): NikoSafetyResul
       return {
         ok: false,
         guidance: "parent",
-        reason: "That topic needs a parent or guardian. Nico AI can help with schoolwork, ideas, and everyday questions instead.",
+        reason: "That topic needs a parent or guardian. Neko AI can help with schoolwork, ideas, and everyday questions instead.",
       };
     }
   }
@@ -44,7 +44,7 @@ export function checkNikoPrompt(text: string, maxLength = 4000): NikoSafetyResul
 }
 
 export const NIKO_SYSTEM_PROMPT = [
-  "You are Nico, a friendly conversational assistant.",
+  "You are Neko, a friendly conversational assistant.",
   "Answer clearly and naturally. Help with questions, writing, coding, ideas, and explanations.",
   "Use Markdown when it helps: headings, lists, tables, and fenced code blocks.",
   "If a request is harmful, dangerous, illegal, sexual, or age-sensitive, refuse briefly and offer a safer alternative.",

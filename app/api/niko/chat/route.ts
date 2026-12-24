@@ -8,6 +8,7 @@ import { streamChatCompletion, type ChatContentPart, type ChatTurn } from "@/lib
 import { getChatProviderConfig, nikoSetupMessage } from "@/lib/niko/config";
 import { extractDocumentText } from "@/lib/niko/documents";
 import { getNikoSettings } from "@/lib/niko/workspace";
+import { runNekoTool } from "@/lib/niko/tools";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -81,8 +82,8 @@ export async function POST(request: Request) {
 
   const settings = await getNikoSettings();
   const model = body.model || guard.workspace.preferredModel || settings.chatModel || undefined;
-  const config = await getChatProviderConfig(model);
-  if (!config.configured) return jsonError(config.setupMessage || nikoSetupMessage("chat"), 503);
+  const incomingAssetIds = Array.isArray(body.assetIds) ? body.assetIds.slice(0, 8) : [];
+  const userMessage = String(body.message || "").trim() || (incomingAssetIds.length ? "Please look at the attached files." : "");
 
   let chat = body.chatId
     ? await prisma.nikoChat.findFirst({ where: { id: body.chatId, workspaceId: guard.workspace.id } })
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
     }
   } else if (body.editMessageId) {
     if (!chat) return jsonError("Open a chat before editing.");
-    const safety = checkNikoPrompt(body.message || "");
+    const safety = checkNikoPrompt(userMessage);
     if (!safety.ok) return jsonError(safety.reason, safety.guidance === "parent" ? 403 : 400);
     const target = await prisma.nikoMessage.findFirst({
       where: { id: body.editMessageId, chatId: chat.id, role: "user" },
@@ -107,44 +108,120 @@ export async function POST(request: Request) {
     if (!target) return jsonError("That message could not be edited.");
     await prisma.nikoMessage.update({
       where: { id: target.id },
-      data: { content: body.message || "" },
+      data: { content: userMessage },
     });
     await prisma.nikoMessage.deleteMany({
       where: { chatId: chat.id, createdAt: { gt: target.createdAt } },
     });
   } else {
-    const safety = checkNikoPrompt(body.message || "");
+    const safety = checkNikoPrompt(userMessage);
     if (!safety.ok) return jsonError(safety.reason, safety.guidance === "parent" ? 403 : 400);
   }
-
-  const quota = await consumeQuota(guard.workspace.id, guard.workspace.userId, "chat");
-  if (!quota.ok) return jsonError(quota.error, 429);
 
   if (!chat) {
     chat = await prisma.nikoChat.create({
       data: {
         workspaceId: guard.workspace.id,
-        title: (body.message || "New chat").slice(0, 48),
+        title: (userMessage || "New chat").slice(0, 48),
       },
     });
   }
 
+  let attachedAssets = incomingAssetIds.length
+    ? await prisma.nikoAsset.findMany({
+        where: { workspaceId: guard.workspace.id, id: { in: incomingAssetIds } },
+      })
+    : [];
+
   if (!body.regenerate && !body.editMessageId) {
-    const assetIds = Array.isArray(body.assetIds) ? body.assetIds.slice(0, 4) : [];
-    const assets = assetIds.length
-      ? await prisma.nikoAsset.findMany({
-          where: { workspaceId: guard.workspace.id, id: { in: assetIds } },
-        })
-      : [];
     await prisma.nikoMessage.create({
       data: {
         chatId: chat.id,
         role: "user",
-        content: body.message || "",
-        attachments: JSON.stringify(assets.map((asset) => asset.id)),
+        content: userMessage,
+        attachments: JSON.stringify(attachedAssets.map((asset) => asset.id)),
       },
     });
+    if (attachedAssets.length) {
+      await prisma.nikoAsset.updateMany({
+        where: { workspaceId: guard.workspace.id, id: { in: attachedAssets.map((asset) => asset.id) } },
+        data: { chatId: chat.id },
+      });
+    }
+  } else {
+    const lastUser = await prisma.nikoMessage.findFirst({
+      where: { chatId: chat.id, role: "user" },
+      orderBy: { createdAt: "desc" },
+    });
+    const lastIds = JSON.parse(lastUser?.attachments || "[]") as string[];
+    if (lastIds.length) {
+      attachedAssets = await prisma.nikoAsset.findMany({
+        where: { workspaceId: guard.workspace.id, id: { in: lastIds } },
+      });
+    }
   }
+
+  const toolMessage = body.regenerate
+    ? (
+        await prisma.nikoMessage.findFirst({
+          where: { chatId: chat.id, role: "user" },
+          orderBy: { createdAt: "desc" },
+        })
+      )?.content || userMessage
+    : userMessage;
+
+  try {
+    const toolResult = await runNekoTool({
+      workspaceId: guard.workspace.id,
+      userId: guard.workspace.userId,
+      chatId: chat.id,
+      message: toolMessage,
+      assets: attachedAssets,
+    });
+    if (toolResult) {
+      await prisma.nikoMessage.create({
+        data: {
+          chatId: chat.id,
+          role: "assistant",
+          content: toolResult.text,
+          attachments: JSON.stringify(toolResult.assets.map((asset) => asset.id)),
+        },
+      });
+      await prisma.nikoChat.update({
+        where: { id: chat.id },
+        data: {
+          updatedAt: new Date(),
+          title: chat.title === "New chat" || !chat.title ? toolMessage.slice(0, 48) : chat.title,
+        },
+      });
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ chatId: chat!.id })}\n\n`));
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token: toolResult.text })}\n\n`));
+          for (const asset of toolResult.assets) {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ asset })}\n\n`));
+          }
+          controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+  } catch (error) {
+    return jsonError(error instanceof Error ? error.message : "That request could not be completed.", 502);
+  }
+
+  const config = await getChatProviderConfig(model);
+  if (!config.configured) return jsonError(config.setupMessage || nikoSetupMessage("chat"), 503);
+
+  const quota = await consumeQuota(guard.workspace.id, guard.workspace.userId, "chat");
+  if (!quota.ok) return jsonError(quota.error, 429);
 
   const turns = await buildTurns(chat.id, guard.workspace.id);
   const systemPrompt = buildNicoSystemPrompt({
@@ -207,7 +284,7 @@ export async function POST(request: Request) {
               updatedAt: new Date(),
               title:
                 chat.title === "New chat" || !chat.title
-                  ? (body.message || chat.title || "New chat").slice(0, 48)
+                  ? (userMessage || chat.title || "New chat").slice(0, 48)
                   : chat.title,
             },
           });

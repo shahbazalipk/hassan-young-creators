@@ -65,10 +65,11 @@ export async function POST(request: Request) {
       const asset = await saveNikoAsset({
         workspaceId: guard.workspace.id,
         kind: "image",
-        filename: "niko-image.png",
+        filename: "neko-image.png",
         mimeType: "image/png",
         body: image,
         projectId: body.projectId || null,
+        source: "generated",
       });
       return jsonOk({ asset: publicAsset(asset) });
     }
@@ -164,6 +165,7 @@ export async function POST(request: Request) {
       mimeType: "image/png",
       body: output,
       projectId: body.projectId || null,
+      source: "generated",
     });
     return jsonOk({ asset: publicAsset(asset) });
   } catch (error) {

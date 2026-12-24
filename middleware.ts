@@ -29,12 +29,13 @@ function rewriteNikoHost(request: NextRequest) {
     pathname.startsWith("/uploads") ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/niko-ai") ||
-    pathname.startsWith("/nico-ai")
+    pathname.startsWith("/nico-ai") ||
+    pathname.startsWith("/neko-ai")
   ) {
     return null;
   }
 
-  const destination = pathname === "/" ? "/nico-ai" : `/nico-ai${pathname}`;
+  const destination = pathname === "/" ? "/neko-ai" : `/neko-ai${pathname}`;
   return NextResponse.rewrite(new URL(destination, request.url));
 }
 
@@ -75,12 +76,16 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  const isNicoAdminPath = pathname === "/nico-ai/admin" || pathname.startsWith("/nico-ai/admin/");
+  const isNicoAdminPath =
+    pathname === "/neko-ai/admin" ||
+    pathname.startsWith("/neko-ai/admin/") ||
+    pathname === "/nico-ai/admin" ||
+    pathname.startsWith("/nico-ai/admin/");
   if (isNicoAdminPath) {
     const response = NextResponse.next();
     const password = process.env.SESSION_SECRET;
     if (!password || password.length < 32) {
-      return NextResponse.redirect(new URL("/nico-ai", request.url));
+      return NextResponse.redirect(new URL("/neko-ai", request.url));
     }
     const session = await getIronSession<AuthSessionData>(request, response, {
       cookieName: AUTH_COOKIE_NAME,
@@ -94,7 +99,7 @@ export async function middleware(request: NextRequest) {
     });
     const loggedIn = Boolean(session.isLoggedIn && session.userId && !session.pending2FA);
     if (!loggedIn) {
-      return NextResponse.redirect(new URL("/nico-ai", request.url));
+      return NextResponse.redirect(new URL("/neko-ai", request.url));
     }
     // Role is re-checked from the database on the page and admin APIs.
     return response;
@@ -156,6 +161,8 @@ export const config = {
     "/niko-ai/:path*",
     "/nico-ai",
     "/nico-ai/:path*",
+    "/neko-ai",
+    "/neko-ai/:path*",
     "/kidmind-ai",
     "/kidmind-ai/",
     "/kidmind-ai/admin",

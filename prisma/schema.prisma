@@ -584,6 +584,7 @@ model NikoMessage {
   role        String
   content     String
   attachments String   @default("[]")
+  feedback    String   @default("")
   createdAt   DateTime @default(now())
   chat        NikoChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
 
@@ -604,6 +605,8 @@ model NikoAsset {
   height      Int?
   durationMs  Int?
   shareToken  String?  @unique
+  favorite    Boolean  @default(false)
+  source      String   @default("uploaded")
   createdAt   DateTime @default(now())
   workspace   NikoWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   project     NikoProject?  @relation(fields: [projectId], references: [id], onDelete: SetNull)

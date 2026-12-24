@@ -1,6 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api";
 import { prisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireUser } from "@/lib/auth";
 import { createCsrfToken } from "@/lib/csrf";
 import { getSession } from "@/lib/auth";
 import { publicProviderStatus } from "@/lib/niko/config";
@@ -15,7 +15,7 @@ export async function GET() {
   try {
     return await loadBootstrap();
   } catch {
-    return jsonError("Nico AI could not connect. Please retry.", 503);
+    return jsonError("Neko AI could not connect. Please retry.", 503);
   }
 }
 
@@ -27,12 +27,12 @@ async function loadBootstrap() {
     await session.save();
   }
 
-  const [settings, chats, projects, assets, admin, ffmpeg] = await Promise.all([
+  const [settings, chats, projects, assets, admin, ffmpeg, user] = await Promise.all([
     getNikoSettings(),
     prisma.nikoChat.findMany({
       where: { workspaceId: workspace.id, archived: false },
       orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }],
-      take: 80,
+      take: 200,
       select: { id: true, title: true, projectId: true, pinned: true, archived: true, updatedAt: true },
     }),
     prisma.nikoProject.findMany({
@@ -42,10 +42,11 @@ async function loadBootstrap() {
     prisma.nikoAsset.findMany({
       where: { workspaceId: workspace.id },
       orderBy: { createdAt: "desc" },
-      take: 80,
+      take: 200,
     }),
     requireAdmin(),
     ffmpegAvailable(),
+    requireUser(),
   ]);
 
   const unlimited = await isOwnerUnlimited(workspace.userId);
@@ -54,6 +55,11 @@ async function loadBootstrap() {
     csrfToken: session.csrfToken,
     workspaceId: workspace.id,
     isAdmin: Boolean(admin),
+    profile: {
+      signedIn: Boolean(user),
+      displayName: user?.user.displayName || "Guest",
+      email: user?.user.email || "",
+    },
     unlimitedMode: unlimited,
     unlimitedSetting: settings.unlimitedMode,
     nicoEnabled: settings.nicoEnabled !== false,
