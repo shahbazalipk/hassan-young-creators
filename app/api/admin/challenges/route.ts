@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { jsonError, jsonOk, requireAdminApi, requireCsrf } from "@/lib/api";
+import { revalidatePublicSite } from "@/lib/revalidate-public";
 import { logActivity } from "@/lib/auth";
 import { z } from "zod";
 
@@ -40,6 +41,7 @@ export async function POST(request: NextRequest) {
     },
   });
   await logActivity("CHALLENGE_UPDATE", `Created challenge “${challenge.title}”`, auth.user.id);
+  revalidatePublicSite();
   return jsonOk({ challenge }, 201);
 }
 
@@ -62,6 +64,7 @@ export async function PATCH(request: NextRequest) {
     },
   });
   await logActivity("CHALLENGE_UPDATE", `Updated challenge “${challenge.title}”`, auth.user.id);
+  revalidatePublicSite();
   return jsonOk({ challenge });
 }
 
@@ -76,5 +79,6 @@ export async function DELETE(request: NextRequest) {
   if (!id) return jsonError("Missing challenge id.");
   const challenge = await prisma.challenge.delete({ where: { id } });
   await logActivity("CHALLENGE_UPDATE", `Deleted challenge “${challenge.title}”`, auth.user.id);
+  revalidatePublicSite();
   return jsonOk({ message: "Challenge deleted." });
 }

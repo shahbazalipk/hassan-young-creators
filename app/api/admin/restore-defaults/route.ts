@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicSite } from "@/lib/revalidate-public";
 import { jsonError, jsonOk, requireAdminApi, requireCsrf } from "@/lib/api";
 import { restoreDefaultWebsiteContent } from "@/lib/admin/default-content";
 import { logActivity } from "@/lib/auth";
@@ -32,8 +32,7 @@ export async function POST(request: NextRequest) {
       { created, createdCount }
     );
 
-    revalidatePath("/");
-    revalidatePath("/admin");
+    revalidatePublicSite();
 
     return jsonOk({
       message:

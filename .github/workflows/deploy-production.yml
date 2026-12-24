@@ -1,0 +1,71 @@
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: hassan-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy approved main commit to hassaan.meetshahbaz.pk
+        env:
+          DEPLOY_HOST: ${{ secrets.HASSAN_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.HASSAN_DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.HASSAN_DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DEPLOY_HOST}" ] || [ -z "${DEPLOY_USER}" ] || [ -z "${DEPLOY_SSH_KEY}" ]; then
+            echo "Missing HASSAN_DEPLOY_HOST, HASSAN_DEPLOY_USER, or HASSAN_DEPLOY_SSH_KEY."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/hassan_deploy
+          chmod 600 ~/.ssh/hassan_deploy
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/hassan_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" "bash -s" <<'REMOTE'
+          set -euo pipefail
+          APP_DIR="/home/ubuntu/hassan-portfolio"
+          BRANCH="main"
+          cd "$APP_DIR"
+          git fetch origin "$BRANCH"
+          git checkout "$BRANCH"
+          git reset --hard "origin/$BRANCH"
+          echo "Deploying commit: $(git rev-parse --short HEAD)"
+          if [ ! -f .env ]; then
+            echo "ERROR: $APP_DIR/.env is missing on the server."
+            exit 1
+          fi
+          mkdir -p public/uploads
+          touch public/uploads/.gitkeep
+          if [ -f deploy/apache-hassaan.meetshahbaz.pk.conf ]; then
+            sudo cp deploy/apache-hassaan.meetshahbaz.pk.conf /etc/apache2/sites-available/hassaan.meetshahbaz.pk.conf
+          fi
+          if [ -f deploy/apache-hassaan.meetshahbaz.pk-le-ssl.conf ]; then
+            sudo cp deploy/apache-hassaan.meetshahbaz.pk-le-ssl.conf /etc/apache2/sites-available/hassaan.meetshahbaz.pk-le-ssl.conf
+          fi
+          sudo a2enmod proxy proxy_http headers rewrite ssl >/dev/null
+          sudo a2ensite hassaan.meetshahbaz.pk.conf >/dev/null || true
+          sudo a2ensite hassaan.meetshahbaz.pk-le-ssl.conf >/dev/null || true
+          sudo apache2ctl configtest
+          sudo systemctl reload apache2
+          docker compose up -d --build
+          docker compose ps
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null 2>&1; then
+              echo "App is healthy on :3000"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "App failed health check"
+          docker compose logs --tail=100
+          exit 1
+          REMOTE
+          curl -fsSI -A 'Mozilla/5.0' https://hassaan.meetshahbaz.pk/ | head -15

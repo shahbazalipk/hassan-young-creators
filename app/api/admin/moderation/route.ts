@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { jsonError, jsonOk, requireAdminApi, requireCsrf } from "@/lib/api";
+import { revalidatePublicSite } from "@/lib/revalidate-public";
 import { logActivity } from "@/lib/auth";
 import { filterChildSafeText, stripControlChars } from "@/lib/security";
 
@@ -51,6 +52,7 @@ export async function PATCH(request: NextRequest) {
       await prisma.challengeSubmission.delete({ where: { id } });
     }
     await logActivity("SUBMISSION_DELETE", `Deleted ${queue} submission`, auth.user.id, { queue });
+    revalidatePublicSite();
     return jsonOk({ message: "Submission deleted." });
   }
 
@@ -84,6 +86,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     await logActivity("SUBMISSION_APPROVE", `Edited ${queue} submission for safety`, auth.user.id);
+    revalidatePublicSite();
     return jsonOk({ message: "Personal information removed / content updated." });
   }
 
@@ -121,5 +124,6 @@ export async function PATCH(request: NextRequest) {
     auth.user.id
   );
 
+  revalidatePublicSite();
   return jsonOk({ message: "Moderation updated." });
 }

@@ -34,6 +34,19 @@ Open:
 
 Admin setup reads `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`. If no admin exists, one is created. If an admin already exists, that account’s email and password are updated. The password is stored as a bcrypt hash and is never printed.
 
+## Production deploys
+
+Approved updates on `main` deploy automatically to https://hassaan.meetshahbaz.pk through GitHub Actions.
+
+Manual deploy from this machine:
+
+```bash
+git push origin main
+./scripts/deploy-glimzo.sh
+```
+
+Admin Panel content saves go to the production database and refresh the public website immediately.
+
 ## Environment variables
 
 See `.env.example`. Important values:

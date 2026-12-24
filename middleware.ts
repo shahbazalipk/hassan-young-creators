@@ -28,6 +28,29 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/admin", request.url));
   }
 
+  if (pathname.startsWith("/api/admin")) {
+    const password = process.env.SESSION_SECRET;
+    if (!password || password.length < 32) {
+      return NextResponse.json({ ok: false, error: "Access denied" }, { status: 403 });
+    }
+    const response = NextResponse.next();
+    const session = await getIronSession<AuthSessionData>(request, response, {
+      cookieName: AUTH_COOKIE_NAME,
+      password,
+      cookieOptions: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+      },
+    });
+    const loggedIn = Boolean(session.isLoggedIn && session.userId && !session.pending2FA);
+    if (!loggedIn) {
+      return NextResponse.json({ ok: false, error: "Access denied" }, { status: 403 });
+    }
+    return response;
+  }
+
   if (!pathname.startsWith("/admin")) {
     return NextResponse.next();
   }
@@ -78,6 +101,7 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/admin/:path*",
+    "/api/admin/:path*",
     "/kidmind-ai",
     "/kidmind-ai/",
     "/kidmind-ai/admin",

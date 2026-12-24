@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { jsonError, jsonOk, requireAdminApi, requireCsrf } from "@/lib/api";
+import { revalidatePublicSite } from "@/lib/revalidate-public";
 import { logActivity } from "@/lib/auth";
 import { projectSchema } from "@/lib/validation";
 import { saveSafeImage } from "@/lib/uploads";
@@ -107,6 +108,7 @@ export async function POST(request: NextRequest) {
   });
 
   await logActivity("PROJECT_CREATE", `Created project “${project.title}”`, auth.user.id);
+  revalidatePublicSite();
   return jsonOk({ project }, 201);
 }
 
@@ -138,6 +140,7 @@ export async function PATCH(request: NextRequest) {
       ]);
     }
     await logActivity("PROJECT_UPDATE", `Reordered project “${current.title}”`, auth.user.id);
+    revalidatePublicSite();
     return jsonOk({ message: "Order updated." });
   }
 
@@ -153,6 +156,7 @@ export async function PATCH(request: NextRequest) {
       `${status === "PUBLISHED" ? "Published" : "Unpublished"} “${project.title}”`,
       auth.user.id
     );
+    revalidatePublicSite();
     return jsonOk({ project });
   }
 
@@ -170,6 +174,7 @@ export async function PATCH(request: NextRequest) {
       `${project.featured ? "Featured" : "Unfeatured"} “${project.title}”`,
       auth.user.id
     );
+    revalidatePublicSite();
     return jsonOk({ project });
   }
 
@@ -194,6 +199,7 @@ export async function PATCH(request: NextRequest) {
   });
 
   await logActivity("PROJECT_UPDATE", `Updated project “${project.title}”`, auth.user.id);
+  revalidatePublicSite();
   return jsonOk({ project });
 }
 
@@ -211,5 +217,6 @@ export async function DELETE(request: NextRequest) {
   const project = await deleteProjectWithMedia(id);
   if (!project) return jsonError("Project not found.", 404);
   await logActivity("PROJECT_DELETE", `Deleted project “${project.title}”`, auth.user.id);
+  revalidatePublicSite();
   return jsonOk({ message: "Project deleted." });
 }

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { jsonError, jsonOk, requireAdminApi, requireCsrf } from "@/lib/api";
+import { revalidatePublicSite } from "@/lib/revalidate-public";
 import { logActivity } from "@/lib/auth";
 import { settingsSchema } from "@/lib/validation";
 
@@ -41,6 +42,7 @@ export async function PATCH(request: NextRequest) {
   });
 
   await logActivity("SETTINGS_UPDATE", "Updated website settings", auth.user.id);
+  revalidatePublicSite();
   return jsonOk({ settings });
 }
 

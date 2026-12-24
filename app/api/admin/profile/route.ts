@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { jsonError, jsonOk, requireAdminApi, requireCsrf } from "@/lib/api";
+import { revalidatePublicSite } from "@/lib/revalidate-public";
 import { logActivity } from "@/lib/auth";
 import { z } from "zod";
 
@@ -122,5 +123,6 @@ export async function PUT(request: NextRequest) {
   });
 
   await logActivity("PROFILE_UPDATE", "Updated Hassan’s public profile content", auth.user.id);
+  revalidatePublicSite();
   return jsonOk({ message: "Profile published to the public website." });
 }

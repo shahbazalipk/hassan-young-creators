@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { jsonError, jsonOk, requireAdminApi, requireCsrf } from "@/lib/api";
+import { revalidatePublicSite } from "@/lib/revalidate-public";
 import { logActivity } from "@/lib/auth";
 import { z } from "zod";
 
@@ -60,6 +61,7 @@ export async function POST(request: NextRequest) {
       },
     });
     await logActivity("BADGE_UPDATE", `Created badge “${badge.name}”`, auth.user.id);
+    revalidatePublicSite();
     return jsonOk({ badge }, 201);
   }
 
@@ -81,6 +83,7 @@ export async function POST(request: NextRequest) {
     },
   });
   await logActivity("RESOURCE_UPDATE", `Created resource “${resource.title}”`, auth.user.id);
+  revalidatePublicSite();
   return jsonOk({ resource }, 201);
 }
 
@@ -106,6 +109,7 @@ export async function PATCH(request: NextRequest) {
       },
     });
     await logActivity("BADGE_UPDATE", `Updated badge “${badge.name}”`, auth.user.id);
+    revalidatePublicSite();
     return jsonOk({ badge });
   }
 
@@ -126,6 +130,7 @@ export async function PATCH(request: NextRequest) {
     },
   });
   await logActivity("RESOURCE_UPDATE", `Updated resource “${resource.title}”`, auth.user.id);
+  revalidatePublicSite();
   return jsonOk({ resource });
 }
 
@@ -148,5 +153,6 @@ export async function DELETE(request: NextRequest) {
     await logActivity("RESOURCE_UPDATE", `Deleted resource “${resource.title}”`, auth.user.id);
   }
 
+  revalidatePublicSite();
   return jsonOk({ message: "Deleted." });
 }
