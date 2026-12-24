@@ -1,0 +1,283 @@
+.nico-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  color: #17324d;
+  font-family: var(--font-body), "Nunito", sans-serif;
+  background:
+    radial-gradient(circle at top left, #dbeafe 0, transparent 30%),
+    linear-gradient(180deg, #f8fbff 0%, #eef6ff 100%);
+}
+
+.nico-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.86);
+  border-right: 1px solid rgba(23, 50, 77, 0.08);
+}
+
+.nico-brand,
+.nico-top,
+.nico-composer-actions,
+.nico-message-actions,
+.nico-history-actions,
+.nico-suggestions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.nico-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: white;
+  font-weight: 800;
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+}
+
+.nico-btn,
+.nico-nav button,
+.nico-history-item > button,
+.nico-history-actions button,
+.nico-message-actions button,
+.nico-suggestions button,
+.nico-menu,
+.nico-archive-toggle {
+  border: 0;
+  border-radius: 12px;
+  padding: 0.55rem 0.8rem;
+  background: #fff;
+  color: #17324d;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.nico-btn-primary,
+.nico-nav button.active {
+  color: white;
+  background: #2563eb;
+}
+
+.nico-search,
+.nico-panel label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 800;
+}
+
+.nico-search input,
+.nico-panel input,
+.nico-panel textarea,
+.nico-composer textarea {
+  width: 100%;
+  border: 1px solid rgba(23, 50, 77, 0.12);
+  border-radius: 14px;
+  padding: 0.75rem 0.85rem;
+  font: inherit;
+  background: white;
+  color: #17324d;
+}
+
+.nico-nav,
+.nico-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.nico-history {
+  overflow: auto;
+  flex: 1;
+}
+
+.nico-history-item {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.nico-history-item > button {
+  text-align: left;
+}
+
+.nico-history-actions button {
+  font-size: 0.78rem;
+  padding: 0.3rem 0.5rem;
+}
+
+.nico-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1rem;
+}
+
+.nico-top h1,
+.nico-welcome h2,
+.nico-panel h2 {
+  margin: 0;
+  font-family: var(--font-display), "Outfit", sans-serif;
+}
+
+.nico-top {
+  justify-content: space-between;
+  margin-bottom: 0.8rem;
+}
+
+.nico-menu {
+  display: none;
+}
+
+.nico-banner,
+.nico-setup,
+.nico-welcome,
+.nico-panel,
+.nico-card,
+.nico-composer {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(23, 50, 77, 0.08);
+  border-radius: 20px;
+  padding: 0.9rem 1rem;
+}
+
+.nico-error {
+  color: #9b1c4a;
+}
+
+.nico-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 6rem);
+}
+
+.nico-welcome {
+  margin: auto 0 1rem;
+  text-align: center;
+}
+
+.nico-welcome h2 {
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+}
+
+.nico-suggestions {
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.nico-thread {
+  display: grid;
+  gap: 0.8rem;
+  overflow: auto;
+  flex: 1;
+  padding-bottom: 1rem;
+}
+
+.nico-bubble {
+  max-width: min(760px, 100%);
+  padding: 0.9rem 1rem;
+  border-radius: 18px;
+}
+
+.nico-bubble.user {
+  margin-left: auto;
+  background: #dbeafe;
+}
+
+.nico-bubble.assistant {
+  background: white;
+}
+
+.nico-markdown pre {
+  overflow: auto;
+  padding: 0.8rem;
+  border-radius: 12px;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.nico-kw { color: #93c5fd; }
+.nico-str { color: #86efac; }
+.nico-num { color: #fcd34d; }
+
+.nico-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.nico-markdown th,
+.nico-markdown td {
+  border: 1px solid rgba(23, 50, 77, 0.12);
+  padding: 0.4rem 0.5rem;
+}
+
+.nico-composer {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.nico-library {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.8rem;
+}
+
+.nico-card img {
+  width: 100%;
+  border-radius: 12px;
+}
+
+.nico-panel,
+.niko-admin {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.niko-admin {
+  min-height: 100vh;
+  padding: 1.2rem;
+  color: #17324d;
+  background: #f8fbff;
+}
+
+.niko-admin section,
+.niko-admin label {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.niko-admin input,
+.niko-admin textarea,
+.niko-admin button {
+  font: inherit;
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid rgba(23, 50, 77, 0.12);
+}
+
+@media (max-width: 900px) {
+  .nico-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .nico-sidebar {
+    display: none;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(88vw, 320px);
+    z-index: 20;
+  }
+
+  .nico-sidebar.open {
+    display: flex;
+  }
+
+  .nico-menu {
+    display: inline-flex;
+  }
+}

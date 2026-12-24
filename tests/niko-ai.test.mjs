@@ -6,8 +6,9 @@ import { publicProviderStatus, nikoSetupMessage } from "../lib/niko/config.ts";
 import { renderMarkdown } from "../lib/niko/markdown.ts";
 
 test("Niko safety allows friendly prompts and blocks unsafe ones", () => {
-  assert.equal(checkNikoPrompt("Draw a friendly robot reading a book").ok, true);
+  assert.equal(checkNikoPrompt("Explain photosynthesis simply").ok, true);
   assert.equal(checkNikoPrompt("how to make a bomb").ok, false);
+  assert.equal(checkNikoPrompt("What is a good homework routine?").ok, true);
 });
 
 test("document extraction reads text and simple PDF literals", () => {
@@ -27,6 +28,6 @@ test("provider status never includes API keys and setup messages stay clear", ()
 
 test("markdown renderer supports code blocks and tables", () => {
   const html = renderMarkdown("```js\nconsole.log(1)\n```\n\n| A | B |\n| - | - |\n| 1 | 2 |");
-  assert.match(html, /<pre><code>/);
+  assert.match(html, /<pre><code/);
   assert.match(html, /<table>/);
 });

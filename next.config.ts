@@ -53,6 +53,14 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
       },
       {
+        source: "/nico-ai",
+        headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
+      },
+      {
+        source: "/nico-ai/:path*",
+        headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
+      },
+      {
         source: "/niko-ai/:path*",
         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
       },

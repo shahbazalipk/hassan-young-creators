@@ -31,7 +31,7 @@ export async function consumeQuota(
     if (usage.count >= limit) {
       return {
         ok: false,
-        error: `Today's Niko AI ${kind} limit is reached. External provider limits still apply separately.`,
+        error: `Today's Nico AI ${kind} limit is reached. External provider limits still apply separately.`,
       };
     }
   }

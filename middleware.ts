@@ -28,12 +28,13 @@ function rewriteNikoHost(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/uploads") ||
     pathname.startsWith("/admin") ||
-    pathname.startsWith("/niko-ai")
+    pathname.startsWith("/niko-ai") ||
+    pathname.startsWith("/nico-ai")
   ) {
     return null;
   }
 
-  const destination = pathname === "/" ? "/niko-ai" : `/niko-ai${pathname}`;
+  const destination = pathname === "/" ? "/nico-ai" : `/nico-ai${pathname}`;
   return NextResponse.rewrite(new URL(destination, request.url));
 }
 
@@ -128,6 +129,8 @@ export const config = {
     "/api/admin/:path*",
     "/niko-ai",
     "/niko-ai/:path*",
+    "/nico-ai",
+    "/nico-ai/:path*",
     "/kidmind-ai",
     "/kidmind-ai/",
     "/kidmind-ai/admin",

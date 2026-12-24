@@ -534,10 +534,12 @@ model QuestionHistory {
 
 /// Anonymous or signed-in Niko AI workspace. Cookie holds the workspace id.
 model NikoWorkspace {
-  id        String   @id
-  userId    String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                 String   @id
+  userId             String?
+  customInstructions String   @default("")
+  preferredModel     String   @default("")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
   chats     NikoChat[]
   projects  NikoProject[]
   assets    NikoAsset[]
@@ -564,6 +566,8 @@ model NikoChat {
   workspaceId String
   projectId   String?
   title       String
+  pinned      Boolean  @default(false)
+  archived    Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   workspace   NikoWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -635,6 +639,10 @@ model NikoSetting {
   guestDailyChatLimit  Int     @default(40)
   guestDailyImageLimit Int     @default(8)
   guestDailyVideoLimit Int     @default(3)
+  systemInstructions   String  @default("")
+  voiceEnabled         Boolean @default(true)
+  uploadsEnabled       Boolean @default(true)
+  ttsEnabled           Boolean @default(true)
 }
 
 model NikoUsage {

@@ -5,12 +5,33 @@ import { guardNikoMutation, requireNikoWorkspace } from "@/lib/niko/http";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+function publicChat(chat: {
+  id: string;
+  title: string;
+  projectId: string | null;
+  pinned: boolean;
+  archived: boolean;
+  updatedAt: Date;
+}) {
+  return {
+    id: chat.id,
+    title: chat.title,
+    projectId: chat.projectId,
+    pinned: chat.pinned,
+    archived: chat.archived,
+    updatedAt: chat.updatedAt.toISOString(),
+  };
+}
+
 export async function GET(request: Request) {
   const workspace = await requireNikoWorkspace();
-  const q = new URL(request.url).searchParams.get("q")?.trim() || "";
+  const url = new URL(request.url);
+  const q = url.searchParams.get("q")?.trim() || "";
+  const archived = url.searchParams.get("archived") === "1";
   const chats = await prisma.nikoChat.findMany({
     where: {
       workspaceId: workspace.id,
+      archived,
       ...(q
         ? {
             OR: [
@@ -20,13 +41,10 @@ export async function GET(request: Request) {
           }
         : {}),
     },
-    orderBy: { updatedAt: "desc" },
+    orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }],
     take: 80,
-    select: { id: true, title: true, projectId: true, updatedAt: true },
   });
-  return jsonOk({
-    chats: chats.map((chat) => ({ ...chat, updatedAt: chat.updatedAt.toISOString() })),
-  });
+  return jsonOk({ chats: chats.map(publicChat) });
 }
 
 export async function POST(request: Request) {
@@ -40,7 +58,32 @@ export async function POST(request: Request) {
       projectId: body.projectId || null,
     },
   });
-  return jsonOk({ chat: { id: chat.id, title: chat.title, projectId: chat.projectId } });
+  return jsonOk({ chat: publicChat(chat) });
+}
+
+export async function PATCH(request: Request) {
+  const guard = await guardNikoMutation(request, "chats", 40);
+  if (guard.error || !guard.workspace) return guard.error!;
+  const body = (await request.json().catch(() => ({}))) as {
+    id?: string;
+    title?: string;
+    pinned?: boolean;
+    archived?: boolean;
+  };
+  if (!body.id) return jsonError("Missing chat id.");
+  const existing = await prisma.nikoChat.findFirst({
+    where: { id: body.id, workspaceId: guard.workspace.id },
+  });
+  if (!existing) return jsonError("Chat not found.", 404);
+  const chat = await prisma.nikoChat.update({
+    where: { id: existing.id },
+    data: {
+      title: body.title !== undefined ? body.title.slice(0, 80) : undefined,
+      pinned: typeof body.pinned === "boolean" ? body.pinned : undefined,
+      archived: typeof body.archived === "boolean" ? body.archived : undefined,
+    },
+  });
+  return jsonOk({ chat: publicChat(chat) });
 }
 
 export async function DELETE(request: Request) {

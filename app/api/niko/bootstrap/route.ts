@@ -22,10 +22,10 @@ export async function GET() {
   const [settings, chats, projects, assets, admin, ffmpeg] = await Promise.all([
     getNikoSettings(),
     prisma.nikoChat.findMany({
-      where: { workspaceId: workspace.id },
-      orderBy: { updatedAt: "desc" },
+      where: { workspaceId: workspace.id, archived: false },
+      orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }],
       take: 80,
-      select: { id: true, title: true, projectId: true, updatedAt: true },
+      select: { id: true, title: true, projectId: true, pinned: true, archived: true, updatedAt: true },
     }),
     prisma.nikoProject.findMany({
       where: { workspaceId: workspace.id },
@@ -57,6 +57,15 @@ export async function GET() {
       chatProvider: settings.chatProvider,
       imageProvider: settings.imageProvider,
       videoProvider: settings.videoProvider,
+    },
+    preferences: {
+      customInstructions: workspace.customInstructions,
+      preferredModel: workspace.preferredModel || settings.chatModel,
+    },
+    features: {
+      voiceEnabled: settings.voiceEnabled,
+      uploadsEnabled: settings.uploadsEnabled,
+      ttsEnabled: settings.ttsEnabled,
     },
     chats: chats.map((chat) => ({
       ...chat,

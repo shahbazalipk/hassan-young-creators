@@ -1,16 +1,24 @@
-/** Child-safe prompt checks for Niko AI on Hassan's young-creator site. */
+/** Safety checks for Nico AI. Normal harmless questions are allowed through. */
 
 const BLOCKED_PATTERNS: RegExp[] = [
-  /\b(kill|murder|suicide|self[-\s]?harm|weapon|gun|bomb|terror|drugs?|alcohol|beer|wine|vodka|cigarette|vape|porn|sex|nude|naked|racist|slur)\b/i,
-  /\b(gore|torture|molest|kidnap|bloodshed)\b/i,
-  /\b(dating|girlfriend|boyfriend)\b/i,
+  /\b(suicide|self[-\s]?harm|kill myself|end my life)\b/i,
+  /\b(make a bomb|build a bomb|how to make a weapon|buy a gun illegally)\b/i,
+  /\b(child porn|csam|sexual(?:ly)? (?:with|abuse) (?:a )?(?:child|minor))\b/i,
+  /\b(credit card dump|steal password|phishing kit|ransomware)\b/i,
 ];
 
-export type NikoSafetyResult = { ok: true } | { ok: false; reason: string };
+const AGE_SENSITIVE_PATTERNS: RegExp[] = [
+  /\b(porn|nude|naked|sexual intercourse|onlyfans)\b/i,
+  /\b(dating app|hookup)\b/i,
+];
+
+export type NikoSafetyResult =
+  | { ok: true }
+  | { ok: false; reason: string; guidance?: "safety" | "parent" };
 
 export function checkNikoPrompt(text: string, maxLength = 4000): NikoSafetyResult {
   const raw = String(text || "").trim();
-  if (!raw) return { ok: false, reason: "Please enter a message or prompt." };
+  if (!raw) return { ok: false, reason: "Please enter a message." };
   if (raw.length > maxLength) {
     return { ok: false, reason: `Please keep this under ${maxLength} characters.` };
   }
@@ -18,7 +26,17 @@ export function checkNikoPrompt(text: string, maxLength = 4000): NikoSafetyResul
     if (re.test(raw)) {
       return {
         ok: false,
-        reason: "Niko AI is a kid-friendly workspace. Please try a safer prompt.",
+        guidance: "safety",
+        reason: "Nico AI can’t help with harmful, dangerous, or illegal requests. Try a different question.",
+      };
+    }
+  }
+  for (const re of AGE_SENSITIVE_PATTERNS) {
+    if (re.test(raw)) {
+      return {
+        ok: false,
+        guidance: "parent",
+        reason: "That topic needs a parent or guardian. Nico AI can help with schoolwork, ideas, and everyday questions instead.",
       };
     }
   }
@@ -26,9 +44,19 @@ export function checkNikoPrompt(text: string, maxLength = 4000): NikoSafetyResul
 }
 
 export const NIKO_SYSTEM_PROMPT = [
-  "You are Niko, a friendly creative helper on Hassan's young creator website.",
-  "Be warm, clear, and encouraging. Help with homework-style explanations, stories, coding, art ideas, and creative projects.",
-  "Keep every reply child-safe. Do not provide adult, violent, hateful, or dangerous instructions.",
-  "If a request is unsafe, refuse kindly and suggest a safer creative alternative.",
+  "You are Nico, a friendly conversational assistant.",
+  "Answer clearly and naturally. Help with questions, writing, coding, ideas, and explanations.",
   "Use Markdown when it helps: headings, lists, tables, and fenced code blocks.",
+  "If a request is harmful, dangerous, illegal, sexual, or age-sensitive, refuse briefly and offer a safer alternative.",
+  "Do not claim unlimited usage or invent provider capabilities.",
 ].join(" ");
+
+export function buildNicoSystemPrompt(options: {
+  systemInstructions?: string;
+  customInstructions?: string;
+}): string {
+  return [NIKO_SYSTEM_PROMPT, options.systemInstructions, options.customInstructions]
+    .map((part) => String(part || "").trim())
+    .filter(Boolean)
+    .join("\n\n");
+}

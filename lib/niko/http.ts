@@ -16,7 +16,7 @@ export async function guardNikoMutation(request: Request, bucket: string, limit 
   const limited = await rateLimit(`niko:${bucket}:${ip}`, limit, 15 * 60 * 1000);
   if (!limited.ok) {
     return {
-      error: jsonError("Too many Niko AI requests. Please wait and retry.", 429),
+      error: jsonError("Too many Nico AI requests. Please wait and retry.", 429),
       workspace: null,
     };
   }

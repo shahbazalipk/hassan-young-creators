@@ -1,4 +1,4 @@
-/** Server-only Niko AI configuration. Never import this into client components. */
+/** Server-only Nico AI configuration. Never import this into client components. */
 
 function firstNonEmpty(...values: Array<string | undefined>): string {
   for (const value of values) {
@@ -101,7 +101,7 @@ export function getS3Config() {
 
 export function nikoSetupMessage(kind: NikoProviderKind): string {
   if (kind === "chat") {
-    return "Niko AI chat is not connected yet. Ask a parent or admin to add a chat API key on the server, then try again.";
+    return "Nico AI chat is not connected yet. Add a chat API key on the server, then try again.";
   }
   if (kind === "image") {
     return "Image generation is not connected yet. Ask a parent or admin to add an image API key on the server, then try again.";

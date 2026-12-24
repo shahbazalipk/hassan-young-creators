@@ -2,6 +2,7 @@ import { jsonError, jsonOk } from "@/lib/api";
 import { saveNikoAsset, publicAsset } from "@/lib/niko/assets";
 import { guardNikoMutation } from "@/lib/niko/http";
 import { checkNikoPrompt } from "@/lib/niko/safety";
+import { getNikoSettings } from "@/lib/niko/workspace";
 import sharp from "sharp";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,8 @@ const AUDIO_TYPES = new Set(["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wa
 export async function POST(request: Request) {
   const guard = await guardNikoMutation(request, "upload", 30);
   if (guard.error || !guard.workspace) return guard.error!;
+  const settings = await getNikoSettings();
+  if (!settings.uploadsEnabled) return jsonError("File uploads are turned off in Nico AI settings.");
 
   const form = await request.formData();
   const file = form.get("file");
@@ -48,7 +51,7 @@ export async function POST(request: Request) {
   } else {
     return jsonError("Please upload an image, document, video, or audio file.");
   }
-  if (buffer.length > max) return jsonError("That file is too large for Niko AI.");
+  if (buffer.length > max) return jsonError("That file is too large for Nico AI.");
 
   let width: number | null = null;
   let height: number | null = null;

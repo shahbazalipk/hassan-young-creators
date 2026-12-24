@@ -3,7 +3,13 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { MarkdownView } from "@/components/niko/MarkdownView";
 
-type ChatItem = { id: string; title: string; projectId?: string | null; updatedAt?: string };
+type ChatItem = {
+  id: string;
+  title: string;
+  pinned?: boolean;
+  archived?: boolean;
+  updatedAt?: string;
+};
 type Message = { id?: string; role: string; content: string; attachments?: string[] };
 type Asset = {
   id: string;
@@ -12,17 +18,17 @@ type Asset = {
   mimeType: string;
   url: string;
   downloadUrl: string;
-  shareToken?: string | null;
 };
-type Project = { id: string; name: string };
-type Providers = {
-  chat: { configured: boolean; model: string; setupMessage: string };
-  image: { configured: boolean; model: string; setupMessage: string };
-  video: { configured: boolean; model: string; setupMessage: string };
-  storage: { mode: string; s3Configured: boolean };
-};
+type Features = { voiceEnabled: boolean; uploadsEnabled: boolean; ttsEnabled: boolean };
+type View = "chat" | "library" | "settings";
 
-type View = "chat" | "create" | "library" | "projects" | "settings";
+const SUGGESTIONS = [
+  "Explain this simply",
+  "Create an image prompt",
+  "Summarize this document",
+  "Help me build a website",
+  "Generate ideas",
+];
 
 async function readJson(res: Response) {
   const data = await res.json().catch(() => ({}));
@@ -37,13 +43,10 @@ export function NikoApp() {
   const [view, setView] = useState<View>("chat");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [chats, setChats] = useState<ChatItem[]>([]);
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [archivedChats, setArchivedChats] = useState<ChatItem[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
-  const [providers, setProviders] = useState<Providers | null>(null);
-  const [ffmpeg, setFfmpeg] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [unlimited, setUnlimited] = useState(false);
   const [query, setQuery] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
   const [chatId, setChatId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -51,18 +54,20 @@ export function NikoApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
-  const [progress, setProgress] = useState(0);
-  const [libraryFilter, setLibraryFilter] = useState("all");
-  const [prompt, setPrompt] = useState("");
-  const [selectedAsset, setSelectedAsset] = useState("");
-  const [maskAsset, setMaskAsset] = useState("");
-  const [audioAsset, setAudioAsset] = useState("");
-  const [projectName, setProjectName] = useState("");
-  const [chatModel, setChatModel] = useState("");
-  const [imageModel, setImageModel] = useState("");
-  const [videoModel, setVideoModel] = useState("");
+  const [setupMessage, setSetupMessage] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [features, setFeatures] = useState<Features>({
+    voiceEnabled: true,
+    uploadsEnabled: true,
+    ttsEnabled: true,
+  });
+  const [customInstructions, setCustomInstructions] = useState("");
+  const [preferredModel, setPreferredModel] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const headers = useMemo(
     () => ({ "Content-Type": "application/json", "x-csrf-token": csrf }),
@@ -73,15 +78,12 @@ export function NikoApp() {
     const data = await readJson(await fetch("/api/niko/bootstrap", { cache: "no-store" }));
     setCsrf(data.csrfToken);
     setChats(data.chats || []);
-    setProjects(data.projects || []);
     setAssets(data.assets || []);
-    setProviders(data.providers);
-    setFfmpeg(Boolean(data.ffmpeg));
     setIsAdmin(Boolean(data.isAdmin));
-    setUnlimited(Boolean(data.unlimitedMode));
-    setChatModel(data.settings?.chatModel || data.providers?.chat?.model || "");
-    setImageModel(data.settings?.imageModel || data.providers?.image?.model || "");
-    setVideoModel(data.settings?.videoModel || data.providers?.video?.model || "");
+    setSetupMessage(data.providers?.chat?.configured ? "" : data.providers?.chat?.setupMessage || "");
+    setFeatures(data.features || { voiceEnabled: true, uploadsEnabled: true, ttsEnabled: true });
+    setCustomInstructions(data.preferences?.customInstructions || "");
+    setPreferredModel(data.preferences?.preferredModel || data.settings?.chatModel || "");
   }
 
   useEffect(() => {
@@ -92,15 +94,14 @@ export function NikoApp() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, busy]);
 
-  async function refreshLists() {
-    const [chatData, assetData, projectData] = await Promise.all([
-      readJson(await fetch(`/api/niko/chats?q=${encodeURIComponent(query)}`, { cache: "no-store" })),
-      readJson(await fetch("/api/niko/assets", { cache: "no-store" })),
-      readJson(await fetch("/api/niko/projects", { cache: "no-store" })),
-    ]);
-    setChats(chatData.chats || []);
-    setAssets(assetData.assets || []);
-    setProjects(projectData.projects || []);
+  async function refreshChats(nextQuery = query, archived = showArchived) {
+    const data = await readJson(
+      await fetch(`/api/niko/chats?q=${encodeURIComponent(nextQuery)}&archived=${archived ? "1" : "0"}`, {
+        cache: "no-store",
+      })
+    );
+    if (archived) setArchivedChats(data.chats || []);
+    else setChats(data.chats || []);
   }
 
   async function openChat(id: string) {
@@ -112,10 +113,13 @@ export function NikoApp() {
     setSidebarOpen(false);
   }
 
-  async function newChat() {
+  function newChat() {
+    abortRef.current?.abort();
     setChatId(null);
     setMessages([]);
     setPendingAssets([]);
+    setDraft("");
+    setEditingId(null);
     setView("chat");
     setSidebarOpen(false);
   }
@@ -133,8 +137,8 @@ export function NikoApp() {
       });
       const data = await readJson(res);
       setPendingAssets((current) => [...current, data.asset]);
-      setSelectedAsset(data.asset.id);
-      await refreshLists();
+      const assetData = await readJson(await fetch("/api/niko/assets", { cache: "no-store" }));
+      setAssets(assetData.assets || []);
       setStatus(`${file.name} uploaded.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed.");
@@ -143,209 +147,188 @@ export function NikoApp() {
     }
   }
 
-  async function sendChat(event?: FormEvent) {
-    event?.preventDefault();
-    if (!draft.trim() || busy) return;
-    setBusy(true);
-    setError("");
-    const userText = draft.trim();
-    setDraft("");
-    setMessages((current) => [...current, { role: "user", content: userText }]);
-    setMessages((current) => [...current, { role: "assistant", content: "" }]);
-    try {
-      const res = await fetch("/api/niko/chat", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          chatId,
-          message: userText,
-          assetIds: pendingAssets.map((asset) => asset.id),
-          model: chatModel,
-        }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Chat failed.");
-      }
-      const reader = res.body?.getReader();
-      const decoder = new TextDecoder();
-      let assistant = "";
-      let nextChatId = chatId;
-      if (reader) {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const chunk = decoder.decode(value, { stream: true });
-          for (const line of chunk.split("\n")) {
-            const trimmed = line.trim();
-            if (!trimmed.startsWith("data:")) continue;
-            const payload = trimmed.slice(5).trim();
-            if (!payload || payload === "[DONE]") continue;
-            const json = JSON.parse(payload) as { token?: string; chatId?: string };
-            if (json.chatId) nextChatId = json.chatId;
-            if (json.token) {
-              assistant += json.token;
-              const snapshot = assistant;
-              setMessages((current) => {
-                const copy = [...current];
-                copy[copy.length - 1] = { role: "assistant", content: snapshot };
-                return copy;
-              });
-            }
+  async function streamReply(payload: Record<string, unknown>) {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const res = await fetch("/api/niko/chat", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || "Chat failed.");
+    }
+    const reader = res.body?.getReader();
+    const decoder = new TextDecoder();
+    let assistant = "";
+    let nextChatId = chatId;
+    let buffer = "";
+    if (reader) {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data:")) continue;
+          const raw = trimmed.slice(5).trim();
+          if (!raw || raw === "[DONE]") continue;
+          const json = JSON.parse(raw) as { token?: string; chatId?: string };
+          if (json.chatId) nextChatId = json.chatId;
+          if (json.token) {
+            assistant += json.token;
+            const snapshot = assistant;
+            setMessages((current) => {
+              const copy = [...current];
+              copy[copy.length - 1] = { role: "assistant", content: snapshot };
+              return copy;
+            });
           }
         }
       }
-      setChatId(nextChatId);
+    }
+    setChatId(nextChatId);
+    await refreshChats();
+    if (nextChatId) {
+      const data = await readJson(await fetch(`/api/niko/chats/${nextChatId}`, { cache: "no-store" }));
+      setMessages(data.chat.messages || []);
+    }
+  }
+
+  async function sendChat(event?: FormEvent, override?: string) {
+    event?.preventDefault();
+    const userText = (override ?? draft).trim();
+    if (!userText || busy) return;
+    setBusy(true);
+    setError("");
+    setDraft("");
+    if (editingId) {
+      setMessages((current) => {
+        const index = current.findIndex((message) => message.id === editingId);
+        const kept = index >= 0 ? current.slice(0, index) : current;
+        return [...kept, { id: editingId, role: "user", content: userText }, { role: "assistant", content: "" }];
+      });
+    } else {
+      setMessages((current) => [...current, { role: "user", content: userText }, { role: "assistant", content: "" }]);
+    }
+    try {
+      await streamReply({
+        chatId,
+        message: userText,
+        assetIds: pendingAssets.map((asset) => asset.id),
+        model: preferredModel,
+        editMessageId: editingId || undefined,
+      });
       setPendingAssets([]);
-      await refreshLists();
+      setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Chat failed.");
-      setMessages((current) => current.filter((message, index) => !(index === current.length - 1 && !message.content)));
+      if ((err as Error).name !== "AbortError") {
+        setError(err instanceof Error ? err.message : "Chat failed.");
+      }
+      setMessages((current) =>
+        current.filter((message, index) => !(index === current.length - 1 && !message.content))
+      );
     } finally {
       setBusy(false);
+      abortRef.current = null;
     }
   }
 
-  async function pollJob(jobId: string) {
-    for (let i = 0; i < 60; i += 1) {
-      const data = await readJson(await fetch(`/api/niko/jobs/${jobId}`, { cache: "no-store" }));
-      setProgress(data.job.progress || 0);
-      setStatus(`Working… ${data.job.progress || 0}%`);
-      if (data.job.status === "succeeded") {
-        await refreshLists();
-        if (data.job.asset) setSelectedAsset(data.job.asset.id);
-        setStatus("Done.");
-        return data.job.asset as Asset | null;
-      }
-      if (data.job.status === "failed") {
-        throw new Error(data.job.error || "The job failed.");
-      }
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-    }
-    throw new Error("This is taking longer than expected. Please retry.");
-  }
-
-  async function runImage(action: string, extra: Record<string, unknown> = {}) {
+  async function regenerate() {
+    if (!chatId || busy) return;
     setBusy(true);
     setError("");
-    setProgress(10);
+    setMessages((current) => {
+      const copy = [...current];
+      if (copy[copy.length - 1]?.role === "assistant") copy.pop();
+      return [...copy, { role: "assistant", content: "" }];
+    });
     try {
-      const data = await readJson(
-        await fetch("/api/niko/images", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            action,
-            prompt,
-            assetId: selectedAsset || undefined,
-            maskAssetId: maskAsset || undefined,
-            model: imageModel,
-            ...extra,
-          }),
-        })
-      );
-      if (data.jobId) {
-        await pollJob(data.jobId);
-      } else {
-        await refreshLists();
-        if (data.asset) setSelectedAsset(data.asset.id);
-        setStatus("Image ready.");
+      await streamReply({ chatId, regenerate: true, model: preferredModel });
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") {
+        setError(err instanceof Error ? err.message : "Could not regenerate.");
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Image request failed.");
-    } finally {
-      setBusy(false);
-      setProgress(0);
-    }
-  }
-
-  async function runVideo(action: string, extra: Record<string, unknown> = {}) {
-    setBusy(true);
-    setError("");
-    setProgress(8);
-    try {
-      const data = await readJson(
-        await fetch("/api/niko/videos", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            action,
-            prompt,
-            assetId: selectedAsset || undefined,
-            audioAssetId: audioAsset || undefined,
-            model: videoModel,
-            ...extra,
-          }),
-        })
-      );
-      await pollJob(data.jobId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Video request failed.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function shareAsset(asset: Asset) {
-    try {
-      const data = await readJson(
-        await fetch(`/api/niko/assets/${asset.id}/share`, {
-          method: "POST",
-          headers,
-          body: "{}",
-        })
-      );
-      const url = `${window.location.origin}${data.sharePath}`;
-      if (navigator.share) {
-        await navigator.share({ title: asset.filename, url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        setStatus("Share link copied.");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not share that file.");
-    }
+  function stopGenerating() {
+    abortRef.current?.abort();
+    setBusy(false);
+    setStatus("Stopped.");
   }
 
-  const filteredAssets = assets.filter((asset) =>
-    libraryFilter === "all" ? true : asset.kind === libraryFilter
-  );
+  function startVoice() {
+    const Speech = (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognition; SpeechRecognition?: new () => SpeechRecognition })
+      .SpeechRecognition || (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognition }).webkitSpeechRecognition;
+    if (!Speech) {
+      setError("Voice input is not supported in this browser.");
+      return;
+    }
+    const recognition = new Speech();
+    recognition.lang = "en-US";
+    recognition.onresult = (event: SpeechRecognitionEvent) => {
+      const text = event.results[0]?.[0]?.transcript || "";
+      setDraft((current) => `${current} ${text}`.trim());
+    };
+    recognition.onend = () => setListening(false);
+    recognition.start();
+    setListening(true);
+  }
+
+  function speak(text: string) {
+    if (!features.ttsEnabled || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  }
+
+  async function updateChat(id: string, patch: Record<string, unknown>) {
+    await readJson(
+      await fetch("/api/niko/chats", {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ id, ...patch }),
+      })
+    );
+    await refreshChats();
+    if (showArchived) await refreshChats(query, true);
+  }
+
+  const visibleChats = showArchived ? archivedChats : chats;
   const showWelcome = view === "chat" && !chatId && messages.length === 0;
 
   return (
-    <div className="niko-shell">
-      <aside className={`niko-sidebar ${sidebarOpen ? "open" : ""}`}>
-        <div className="niko-brand">
-          <span className="niko-mark">N</span>
+    <div className="nico-shell">
+      <aside className={`nico-sidebar ${sidebarOpen ? "open" : ""}`}>
+        <div className="nico-brand">
+          <span className="nico-mark">Ni</span>
           <div>
-            <strong>Niko AI</strong>
-            <small>Create with Hassan</small>
+            <strong>Nico AI</strong>
+            <small>Ask, write, and explore</small>
           </div>
         </div>
-        <button className="niko-btn niko-btn-primary" type="button" onClick={newChat}>
+        <button className="nico-btn nico-btn-primary" type="button" onClick={newChat}>
           New Chat
         </button>
-        <label className="niko-search">
+        <label className="nico-search">
           <span>Search chats</span>
           <input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") refreshLists().catch((err) => setError(err.message));
+            onChange={(event) => {
+              setQuery(event.target.value);
+              refreshChats(event.target.value, showArchived).catch((err) => setError(err.message));
             }}
             placeholder="Find a conversation"
           />
         </label>
-        <nav className="niko-nav">
-          {(
-            [
-              ["chat", "Chat"],
-              ["create", "Create"],
-              ["library", "Library"],
-              ["projects", "Projects"],
-              ["settings", "Settings"],
-            ] as Array<[View, string]>
-          ).map(([id, label]) => (
+        <nav className="nico-nav">
+          {(["chat", "library", "settings"] as View[]).map((id) => (
             <button
               key={id}
               type="button"
@@ -353,39 +336,89 @@ export function NikoApp() {
               onClick={() => {
                 setView(id);
                 setSidebarOpen(false);
+                if (id === "library") {
+                  fetch("/api/niko/assets", { cache: "no-store" })
+                    .then(readJson)
+                    .then((data) => setAssets(data.assets || []))
+                    .catch((err) => setError(err.message));
+                }
               }}
             >
-              {label}
+              {id[0].toUpperCase() + id.slice(1)}
             </button>
           ))}
         </nav>
-        <div className="niko-history">
-          {chats.map((chat) => (
-            <button key={chat.id} type="button" onClick={() => openChat(chat.id)}>
-              {chat.title}
-            </button>
+        <button
+          className="nico-archive-toggle"
+          type="button"
+          onClick={() => {
+            const next = !showArchived;
+            setShowArchived(next);
+            refreshChats(query, next).catch((err) => setError(err.message));
+          }}
+        >
+          {showArchived ? "Show active chats" : "Show archived"}
+        </button>
+        <div className="nico-history">
+          {visibleChats.map((chat) => (
+            <div key={chat.id} className={`nico-history-item ${chat.pinned ? "pinned" : ""}`}>
+              <button type="button" onClick={() => openChat(chat.id)}>
+                {chat.pinned ? "📌 " : ""}
+                {chat.title}
+              </button>
+              <div className="nico-history-actions">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const title = window.prompt("Rename chat", chat.title);
+                    if (title) updateChat(chat.id, { title }).catch((err) => setError(err.message));
+                  }}
+                >
+                  Rename
+                </button>
+                <button type="button" onClick={() => updateChat(chat.id, { pinned: !chat.pinned })}>
+                  {chat.pinned ? "Unpin" : "Pin"}
+                </button>
+                <button type="button" onClick={() => updateChat(chat.id, { archived: !chat.archived })}>
+                  {chat.archived ? "Unarchive" : "Archive"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    fetch(`/api/niko/chats?id=${chat.id}`, {
+                      method: "DELETE",
+                      headers,
+                    })
+                      .then(readJson)
+                      .then(() => {
+                        if (chatId === chat.id) newChat();
+                        return refreshChats(query, showArchived);
+                      })
+                      .catch((err) => setError(err.message))
+                  }
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
           ))}
         </div>
-        <a className="niko-home-link" href="/">
+        <a className="nico-home-link" href="/">
           Back to Hassan’s site
         </a>
       </aside>
 
-      <main className="niko-main">
-        <header className="niko-top">
-          <button className="niko-menu" type="button" onClick={() => setSidebarOpen((open) => !open)}>
+      <main className="nico-main">
+        <header className="nico-top">
+          <button className="nico-menu" type="button" onClick={() => setSidebarOpen((open) => !open)}>
             Menu
           </button>
-          <h1>{view === "chat" ? "Niko AI" : view[0].toUpperCase() + view.slice(1)}</h1>
-          {isAdmin ? (
-            <a className="niko-admin-link" href="/niko-ai/admin">
-              Admin
-            </a>
-          ) : null}
+          <h1>Nico AI</h1>
+          {isAdmin ? <a href="/nico-ai/admin">Admin</a> : null}
         </header>
 
         {error ? (
-          <div className="niko-banner niko-error" role="alert">
+          <div className="nico-banner nico-error" role="alert">
             <span>{error}</span>
             <button type="button" onClick={() => setError("")}>
               Dismiss
@@ -395,225 +428,126 @@ export function NikoApp() {
             </button>
           </div>
         ) : null}
-        {status ? <div className="niko-banner">{status}</div> : null}
-        {busy || progress > 0 ? (
-          <div className="niko-progress" aria-live="polite">
-            <span style={{ width: `${Math.max(progress, busy ? 12 : 0)}%` }} />
-          </div>
-        ) : null}
+        {status ? <div className="nico-banner">{status}</div> : null}
 
         {view === "chat" ? (
-          <section className="niko-chat">
+          <section className="nico-chat">
             {showWelcome ? (
-              <div className="niko-welcome">
-                <p className="niko-kicker">A colorful creative studio</p>
-                <h2>Welcome to Niko AI</h2>
-                <p>Chat, create images, edit videos, and bring your ideas to life.</p>
-                {!providers?.chat.configured ? (
-                  <p className="niko-setup">{providers?.chat.setupMessage}</p>
-                ) : null}
+              <div className="nico-welcome">
+                <h2>Hi, I’m Nico AI. How can I help you today?</h2>
+                {setupMessage ? <p className="nico-setup">{setupMessage}</p> : null}
+                <div className="nico-suggestions">
+                  {SUGGESTIONS.map((prompt) => (
+                    <button key={prompt} type="button" onClick={() => sendChat(undefined, prompt)}>
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : (
-              <div className="niko-thread">
+              <div className="nico-thread">
                 {messages.map((message, index) => (
-                  <article key={message.id || index} className={`niko-bubble ${message.role}`}>
+                  <article key={message.id || index} className={`nico-bubble ${message.role}`}>
                     {message.role === "assistant" ? (
-                      <MarkdownView text={message.content || "…"} />
+                      <MarkdownView text={message.content || (busy ? "…" : "")} />
                     ) : (
                       <p>{message.content}</p>
                     )}
+                    <div className="nico-message-actions">
+                      {message.role === "assistant" && message.content ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => navigator.clipboard.writeText(message.content)}
+                          >
+                            Copy
+                          </button>
+                          {features.ttsEnabled ? (
+                            <button type="button" onClick={() => speak(message.content)}>
+                              Listen
+                            </button>
+                          ) : null}
+                          {index === messages.length - 1 ? (
+                            <button type="button" onClick={regenerate} disabled={busy}>
+                              Regenerate
+                            </button>
+                          ) : null}
+                        </>
+                      ) : null}
+                      {message.role === "user" && message.id ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingId(message.id || null);
+                            setDraft(message.content);
+                          }}
+                        >
+                          Edit
+                        </button>
+                      ) : null}
+                    </div>
                   </article>
                 ))}
                 <div ref={bottomRef} />
               </div>
             )}
-            <form className="niko-composer" onSubmit={sendChat}>
+            <form className="nico-composer" onSubmit={sendChat}>
               {pendingAssets.length ? (
-                <div className="niko-pending">
+                <div className="nico-pending">
                   {pendingAssets.map((asset) => (
                     <span key={asset.id}>{asset.filename}</span>
                   ))}
                 </div>
               ) : null}
+              {editingId ? <p className="nico-editing">Editing a previous message</p> : null}
               <textarea
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder="Ask Niko anything friendly and creative…"
+                placeholder="Message Nico AI"
                 rows={3}
               />
-              <div className="niko-composer-actions">
+              <div className="nico-composer-actions">
                 <input
                   ref={fileRef}
                   type="file"
                   hidden
-                  accept="image/*,.txt,.md,.csv,.json,.pdf,video/mp4,video/webm,audio/*"
+                  accept="image/*,.txt,.md,.csv,.json,.pdf"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (file) uploadFile(file);
                     event.target.value = "";
                   }}
                 />
-                <button type="button" className="niko-btn" onClick={() => fileRef.current?.click()}>
-                  Attach
-                </button>
-                <button className="niko-btn niko-btn-primary" type="submit" disabled={busy}>
-                  {busy ? "Sending…" : "Send"}
-                </button>
+                {features.uploadsEnabled ? (
+                  <button type="button" className="nico-btn" onClick={() => fileRef.current?.click()}>
+                    Attach
+                  </button>
+                ) : null}
+                {features.voiceEnabled ? (
+                  <button type="button" className="nico-btn" onClick={startVoice}>
+                    {listening ? "Listening…" : "Voice"}
+                  </button>
+                ) : null}
+                {busy ? (
+                  <button type="button" className="nico-btn" onClick={stopGenerating}>
+                    Stop
+                  </button>
+                ) : (
+                  <button className="nico-btn nico-btn-primary" type="submit">
+                    {editingId ? "Resend" : "Send"}
+                  </button>
+                )}
               </div>
             </form>
           </section>
         ) : null}
 
-        {view === "create" ? (
-          <section className="niko-panel">
-            <h2>Create and edit</h2>
-            <p>Generate pictures, edit uploads, animate stills, and trim videos.</p>
-            {!providers?.image.configured ? <p className="niko-setup">{providers?.image.setupMessage}</p> : null}
-            {!providers?.video.configured ? <p className="niko-setup">{providers?.video.setupMessage}</p> : null}
-            {!ffmpeg ? <p className="niko-setup">Video editing will work after FFmpeg is installed on the server.</p> : null}
-            <label>
-              Prompt
-              <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={3} />
-            </label>
-            <label>
-              Choose a file from Library
-              <select value={selectedAsset} onChange={(event) => setSelectedAsset(event.target.value)}>
-                <option value="">Select a file</option>
-                {assets.map((asset) => (
-                  <option key={asset.id} value={asset.id}>
-                    {asset.kind}: {asset.filename}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Mask image
-              <select value={maskAsset} onChange={(event) => setMaskAsset(event.target.value)}>
-                <option value="">No mask</option>
-                {assets
-                  .filter((asset) => asset.kind === "image")
-                  .map((asset) => (
-                    <option key={asset.id} value={asset.id}>
-                      {asset.filename}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label>
-              Replacement audio
-              <select value={audioAsset} onChange={(event) => setAudioAsset(event.target.value)}>
-                <option value="">No audio</option>
-                {assets
-                  .filter((asset) => asset.kind === "audio")
-                  .map((asset) => (
-                    <option key={asset.id} value={asset.id}>
-                      {asset.filename}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <div className="niko-actions">
-              <button type="button" className="niko-btn niko-btn-primary" disabled={busy} onClick={() => runImage("generate")}>
-                Generate image
-              </button>
-              <button type="button" className="niko-btn" disabled={busy} onClick={() => runImage("edit")}>
-                Edit with prompt
-              </button>
-              <button type="button" className="niko-btn" disabled={busy} onClick={() => runImage("mask")}>
-                Apply mask
-              </button>
-              <button type="button" className="niko-btn" disabled={busy} onClick={() => runImage("resize", { width: 512, height: 512 })}>
-                Resize image
-              </button>
-              <button type="button" className="niko-btn" disabled={busy} onClick={() => runImage("background")}>
-                Remove background
-              </button>
-              <button type="button" className="niko-btn" disabled={busy} onClick={() => runImage("style", { style: prompt || "vivid" })}>
-                Change style
-              </button>
-              <button type="button" className="niko-btn" disabled={busy} onClick={() => runImage("animate")}>
-                Animate image
-              </button>
-              <button type="button" className="niko-btn niko-btn-primary" disabled={busy} onClick={() => runVideo("generate")}>
-                Generate video
-              </button>
-              <button type="button" className="niko-btn" disabled={busy} onClick={() => runVideo("trim", { start: 0, end: 3 })}>
-                Trim 3s
-              </button>
-              <button type="button" className="niko-btn" disabled={busy} onClick={() => runVideo("compress")}>
-                Compress video
-              </button>
-              <button type="button" className="niko-btn" disabled={busy} onClick={() => runVideo("resize", { width: 640, height: 360 })}>
-                Resize video
-              </button>
-              <button
-                type="button"
-                className="niko-btn"
-                disabled={busy}
-                onClick={() =>
-                  runVideo("merge", {
-                    extraAssetIds: assets.filter((asset) => asset.kind === "video" && asset.id !== selectedAsset).slice(0, 1).map((asset) => asset.id),
-                  })
-                }
-              >
-                Merge videos
-              </button>
-              <button
-                type="button"
-                className="niko-btn"
-                disabled={busy}
-                onClick={() => runVideo("subtitles", { srt: "1\n00:00:00,000 --> 00:00:02,500\nMade with Niko AI\n" })}
-              >
-                Add subtitles
-              </button>
-              <button type="button" className="niko-btn" disabled={busy} onClick={() => runVideo("audio")}>
-                Replace audio
-              </button>
-            </div>
-          </section>
-        ) : null}
-
         {view === "library" ? (
-          <section className="niko-panel">
+          <section className="nico-panel">
             <h2>Library</h2>
-            <div className="niko-filters">
-              {["all", "image", "video", "document", "audio"].map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  className={libraryFilter === kind ? "active" : ""}
-                  onClick={() => setLibraryFilter(kind)}
-                >
-                  {kind}
-                </button>
-              ))}
-            </div>
-            <div className="niko-library">
-              {filteredAssets.length === 0 ? <p>No files yet. Upload or create something first.</p> : null}
-              {filteredAssets.map((asset) => (
-                <article key={asset.id} className="niko-card">
-                  {asset.kind === "image" ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={asset.url} alt={asset.filename} />
-                  ) : asset.kind === "video" ? (
-                    <video src={asset.url} controls />
-                  ) : (
-                    <p>{asset.filename}</p>
-                  )}
-                  <strong>{asset.filename}</strong>
-                  <div className="niko-card-actions">
-                    <a className="niko-btn" href={asset.downloadUrl}>
-                      Download
-                    </a>
-                    <button type="button" className="niko-btn" onClick={() => shareAsset(asset)}>
-                      Share
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-            <h3>Saved chats</h3>
+            <h3>Chats</h3>
             <ul>
+              {chats.length === 0 ? <li>No chats yet.</li> : null}
               {chats.map((chat) => (
                 <li key={chat.id}>
                   <button type="button" onClick={() => openChat(chat.id)}>
@@ -622,100 +556,72 @@ export function NikoApp() {
                 </li>
               ))}
             </ul>
-          </section>
-        ) : null}
-
-        {view === "projects" ? (
-          <section className="niko-panel">
-            <h2>Projects</h2>
-            <form
-              className="niko-inline"
-              onSubmit={async (event) => {
-                event.preventDefault();
-                try {
-                  await readJson(
-                    await fetch("/api/niko/projects", {
-                      method: "POST",
-                      headers,
-                      body: JSON.stringify({ name: projectName }),
-                    })
-                  );
-                  setProjectName("");
-                  await refreshLists();
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : "Could not create project.");
-                }
-              }}
-            >
-              <input
-                value={projectName}
-                onChange={(event) => setProjectName(event.target.value)}
-                placeholder="Project name"
-              />
-              <button className="niko-btn niko-btn-primary" type="submit">
-                Add project
-              </button>
-            </form>
-            <div className="niko-library">
-              {projects.map((project) => (
-                <article key={project.id} className="niko-card">
-                  <strong>{project.name}</strong>
-                  <button
-                    type="button"
-                    className="niko-btn"
-                    onClick={async () => {
-                      if (!chatId && !selectedAsset) {
-                        setError("Open a chat or select a file first.");
-                        return;
-                      }
-                      await readJson(
-                        await fetch("/api/niko/projects", {
-                          method: "POST",
-                          headers,
-                          body: JSON.stringify({
-                            projectId: project.id,
-                            chatId,
-                            assetId: selectedAsset || undefined,
-                          }),
-                        })
-                      );
-                      setStatus(`Saved to ${project.name}.`);
-                    }}
-                  >
-                    Add current chat or file
-                  </button>
-                </article>
-              ))}
-            </div>
+            {(
+              [
+                ["Images", assets.filter((asset) => asset.kind === "image")],
+                ["Documents", assets.filter((asset) => asset.kind === "document")],
+                ["Generated files", assets.filter((asset) => asset.kind !== "image" && asset.kind !== "document")],
+              ] as Array<[string, Asset[]]>
+            ).map(([label, items]) => (
+              <div key={label}>
+                <h3>{label}</h3>
+                <div className="nico-library">
+                  {items.length === 0 ? <p>No {label.toLowerCase()} yet.</p> : null}
+                  {items.map((asset) => (
+                    <article key={asset.id} className="nico-card">
+                      {asset.kind === "image" ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={asset.url} alt={asset.filename} />
+                      ) : (
+                        <p>{asset.filename}</p>
+                      )}
+                      <strong>{asset.filename}</strong>
+                      <a className="nico-btn" href={asset.downloadUrl}>
+                        Download
+                      </a>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            ))}
           </section>
         ) : null}
 
         {view === "settings" ? (
-          <section className="niko-panel">
+          <section className="nico-panel">
             <h2>Settings</h2>
-            <p>Choose the model names Niko should ask the connected providers to use.</p>
             <label>
-              Chat model
-              <input value={chatModel} onChange={(event) => setChatModel(event.target.value)} />
+              Model
+              <input
+                list="nico-models"
+                value={preferredModel}
+                onChange={(event) => setPreferredModel(event.target.value)}
+              />
+              <datalist id="nico-models">
+                <option value="gpt-4o-mini" />
+                <option value="gpt-4o" />
+                <option value="gpt-4.1-mini" />
+              </datalist>
             </label>
             <label>
-              Image model
-              <input value={imageModel} onChange={(event) => setImageModel(event.target.value)} />
-            </label>
-            <label>
-              Video model
-              <input value={videoModel} onChange={(event) => setVideoModel(event.target.value)} />
+              Custom instructions
+              <textarea
+                value={customInstructions}
+                onChange={(event) => setCustomInstructions(event.target.value)}
+                rows={5}
+                placeholder="Tell Nico how you like answers to be written."
+              />
             </label>
             <button
               type="button"
-              className="niko-btn niko-btn-primary"
+              className="nico-btn nico-btn-primary"
               onClick={async () => {
                 try {
                   await readJson(
-                    await fetch("/api/niko/settings", {
+                    await fetch("/api/niko/preferences", {
                       method: "PATCH",
                       headers,
-                      body: JSON.stringify({ chatModel, imageModel, videoModel }),
+                      body: JSON.stringify({ customInstructions, preferredModel }),
                     })
                   );
                   setStatus("Settings saved.");
@@ -724,25 +630,22 @@ export function NikoApp() {
                 }
               }}
             >
-              Save models
+              Save settings
             </button>
-            <div className="niko-setup">
-              <p>Chat provider: {providers?.chat.configured ? "connected" : "needs setup"}</p>
-              <p>Image provider: {providers?.image.configured ? "connected" : "needs setup"}</p>
-              <p>Video provider: {providers?.video.configured ? "connected" : "needs setup"}</p>
-              <p>Storage: {providers?.storage.mode === "s3-compatible" ? "S3-compatible" : "secure server storage"}</p>
-              {unlimited ? (
-                <p>
-                  Unlimited Mode is on for the owner. This removes Niko AI app quotas only. External
-                  providers still apply their own limits.
-                </p>
-              ) : (
-                <p>App quotas apply to visitors. Provider limits always apply.</p>
-              )}
-            </div>
+            <p>Nico AI usage depends on the connected provider. Provider limits still apply.</p>
           </section>
         ) : null}
       </main>
     </div>
   );
 }
+
+type SpeechRecognition = {
+  lang: string;
+  start: () => void;
+  onresult: ((event: SpeechRecognitionEvent) => void) | null;
+  onend: (() => void) | null;
+};
+type SpeechRecognitionEvent = {
+  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+};

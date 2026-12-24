@@ -6,6 +6,16 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function highlightCode(value: string): string {
+  return escapeHtml(value)
+    .replace(
+      /\b(const|let|var|function|return|if|else|for|while|class|import|from|export|async|await|new|try|catch)\b/g,
+      '<span class="nico-kw">$1</span>'
+    )
+    .replace(/(&quot;.*?&quot;|&#39;.*?&#39;)/g, '<span class="nico-str">$1</span>')
+    .replace(/\b(\d+)\b/g, '<span class="nico-num">$1</span>');
+}
+
 function inlineFormat(value: string): string {
   return escapeHtml(value)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
@@ -49,7 +59,7 @@ export function renderMarkdown(source: string): string {
         code.push(lines[i]);
         i += 1;
       }
-      html.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
+      html.push(`<pre><code class="nico-code">${highlightCode(code.join("\n"))}</code></pre>`);
       i += 1;
       continue;
     }

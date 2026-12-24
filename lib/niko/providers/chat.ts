@@ -1,6 +1,16 @@
 import { getChatProviderConfig, nikoSetupMessage } from "@/lib/niko/config";
 import { NIKO_SYSTEM_PROMPT } from "@/lib/niko/safety";
 
+function providerError(status: number, detail: string): string {
+  if (status === 429 || /rate limit|quota|insufficient_quota/i.test(detail)) {
+    return "The AI provider reached its usage limit. Please wait and try again later.";
+  }
+  if (detail.includes("model")) {
+    return "The selected chat model is not available from the provider.";
+  }
+  return "The chat provider could not start a reply. Please retry.";
+}
+
 export type ChatContentPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string } };
@@ -13,6 +23,8 @@ export type ChatTurn = {
 export async function streamChatCompletion(options: {
   messages: ChatTurn[];
   model?: string;
+  systemPrompt?: string;
+  signal?: AbortSignal;
 }): Promise<ReadableStream<Uint8Array>> {
   const config = getChatProviderConfig(options.model);
   if (!config.configured) {
@@ -25,21 +37,21 @@ export async function streamChatCompletion(options: {
       Authorization: `Bearer ${config.apiKey}`,
       "Content-Type": "application/json",
     },
+    signal: options.signal,
     body: JSON.stringify({
       model: config.model,
       stream: true,
       temperature: 0.7,
-      messages: [{ role: "system", content: NIKO_SYSTEM_PROMPT }, ...options.messages],
+      messages: [
+        { role: "system", content: options.systemPrompt || NIKO_SYSTEM_PROMPT },
+        ...options.messages,
+      ],
     }),
   });
 
   if (!upstream.ok || !upstream.body) {
     const detail = await upstream.text().catch(() => "");
-    throw new Error(
-      detail.includes("model")
-        ? "The selected chat model is not available from the provider."
-        : "The chat provider could not start a reply. Please retry."
-    );
+    throw new Error(providerError(upstream.status, detail));
   }
 
   const encoder = new TextEncoder();

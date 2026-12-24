@@ -15,6 +15,10 @@ type AdminPayload = {
     guestDailyChatLimit: number;
     guestDailyImageLimit: number;
     guestDailyVideoLimit: number;
+    systemInstructions: string;
+    voiceEnabled: boolean;
+    uploadsEnabled: boolean;
+    ttsEnabled: boolean;
   };
   providers: {
     chat: { configured: boolean };
@@ -66,9 +70,9 @@ export function NikoAdmin() {
   if (error && !data) {
     return (
       <main className="niko-admin">
-        <h1>Niko AI Admin</h1>
+        <h1>Nico AI Admin</h1>
         <p>{error}</p>
-        <a href="/admin/login?next=/niko-ai/admin">Admin login</a>
+        <a href="/admin/login?next=/nico-ai/admin">Admin login</a>
       </main>
     );
   }
@@ -84,8 +88,8 @@ export function NikoAdmin() {
   return (
     <main className="niko-admin">
       <header>
-        <h1>Niko AI Admin</h1>
-        <a href="/niko-ai">Back to Niko AI</a>
+        <h1>Nico AI Admin</h1>
+        <a href="/nico-ai">Back to Nico AI</a>
       </header>
       {error ? <p className="niko-error">{error}</p> : null}
       {notice ? <p>{notice}</p> : null}
@@ -121,12 +125,48 @@ export function NikoAdmin() {
             onBlur={(event) => save({ videoProvider: event.target.value })}
           />
         </label>
+        <label>
+          Chat model
+          <input
+            defaultValue={data.settings.chatModel}
+            onBlur={(event) => save({ chatModel: event.target.value })}
+          />
+        </label>
+        <label>
+          System instructions
+          <textarea
+            defaultValue={data.settings.systemInstructions}
+            rows={4}
+            onBlur={(event) => save({ systemInstructions: event.target.value })}
+          />
+        </label>
+      </section>
+
+      <section>
+        <h2>Feature access</h2>
+        <button type="button" onClick={() => save({ voiceEnabled: !data.settings.voiceEnabled })}>
+          Voice input: {data.settings.voiceEnabled ? "on" : "off"}
+        </button>
+        <button type="button" onClick={() => save({ uploadsEnabled: !data.settings.uploadsEnabled })}>
+          File uploads: {data.settings.uploadsEnabled ? "on" : "off"}
+        </button>
+        <button type="button" onClick={() => save({ ttsEnabled: !data.settings.ttsEnabled })}>
+          Text to speech: {data.settings.ttsEnabled ? "on" : "off"}
+        </button>
+        <label>
+          Daily chat limit
+          <input
+            type="number"
+            defaultValue={data.settings.guestDailyChatLimit}
+            onBlur={(event) => save({ guestDailyChatLimit: Number(event.target.value) })}
+          />
+        </label>
       </section>
 
       <section>
         <h2>Unlimited Mode</h2>
         <p>
-          Unlimited Mode removes Niko AI app quotas for the owner. It does not bypass the real
+          Unlimited Mode removes Nico AI app quotas for the owner. It does not bypass the real
           limits, terms, or restrictions of external AI providers.
         </p>
         <button type="button" onClick={() => save({ unlimitedMode: !data.settings.unlimitedMode })}>

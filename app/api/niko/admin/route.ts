@@ -40,6 +40,10 @@ export async function GET() {
       guestDailyChatLimit: settings.guestDailyChatLimit,
       guestDailyImageLimit: settings.guestDailyImageLimit,
       guestDailyVideoLimit: settings.guestDailyVideoLimit,
+      systemInstructions: settings.systemInstructions,
+      voiceEnabled: settings.voiceEnabled,
+      uploadsEnabled: settings.uploadsEnabled,
+      ttsEnabled: settings.ttsEnabled,
     },
     providers: publicProviderStatus(),
     keys: {
@@ -81,6 +85,10 @@ export async function PATCH(request: Request) {
     guestDailyChatLimit?: number;
     guestDailyImageLimit?: number;
     guestDailyVideoLimit?: number;
+    systemInstructions?: string;
+    voiceEnabled?: boolean;
+    uploadsEnabled?: boolean;
+    ttsEnabled?: boolean;
   };
 
   const settings = await prisma.nikoSetting.upsert({
@@ -105,6 +113,11 @@ export async function PATCH(request: Request) {
         typeof body.guestDailyImageLimit === "number" ? Math.max(1, body.guestDailyImageLimit) : undefined,
       guestDailyVideoLimit:
         typeof body.guestDailyVideoLimit === "number" ? Math.max(1, body.guestDailyVideoLimit) : undefined,
+      systemInstructions:
+        body.systemInstructions !== undefined ? body.systemInstructions.slice(0, 4000) : undefined,
+      voiceEnabled: typeof body.voiceEnabled === "boolean" ? body.voiceEnabled : undefined,
+      uploadsEnabled: typeof body.uploadsEnabled === "boolean" ? body.uploadsEnabled : undefined,
+      ttsEnabled: typeof body.ttsEnabled === "boolean" ? body.ttsEnabled : undefined,
     },
   });
 
@@ -116,10 +129,10 @@ export async function PATCH(request: Request) {
       videoProvider: updated.videoProvider,
     },
     notice:
-      "Unlimited Mode removes Niko AI app quotas for the owner only. External AI providers still apply their own limits.",
+      "Unlimited Mode removes Nico AI app quotas for the owner only. External AI providers still apply their own limits.",
   });
 }
 
 export async function POST() {
-  return jsonError("Use PATCH to update Niko AI admin settings.", 405);
+  return jsonError("Use PATCH to update Nico AI admin settings.", 405);
 }

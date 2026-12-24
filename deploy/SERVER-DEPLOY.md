@@ -56,8 +56,9 @@ Check only:
 | Public URL | `https://hassaan.meetshahbaz.pk/` |
 | KidMind AI | `https://hassaan.meetshahbaz.pk/kidmind-ai` |
 | Flash Cards | `https://hassaan.meetshahbaz.pk/flash-cards` |
-| Niko AI | `https://hassaan.meetshahbaz.pk/niko-ai` |
-| Niko AI subdomain | `https://ai.hassaan.meetshahbaz.pk` |
+| Nico AI | `https://hassaan.meetshahbaz.pk/nico-ai` |
+| Niko AI redirect | `https://hassaan.meetshahbaz.pk/niko-ai` |
+| Nico AI subdomain | `https://ai.hassaan.meetshahbaz.pk` |
 | GitHub | `https://github.com/shahbazalipk/hassan-young-creators` |
 | SSH host | `glimzo` |
 | Server app dir | `~/hassan-portfolio` |
