@@ -1958,6 +1958,173 @@ body.modal-open {
   color: var(--text-muted);
 }
 
+/* Weekly Creative Challenges only — do not reuse these classes elsewhere. */
+.weekly-challenges {
+  display: grid;
+  gap: 1rem;
+}
+
+.weekly-challenge-search {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid #7f1d1d;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.weekly-challenge-search-icon {
+  color: #7f1d1d;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.weekly-challenges .weekly-challenge-search input,
+.weekly-challenges .weekly-challenge-input,
+.weekly-challenges .weekly-challenge-search input:hover,
+.weekly-challenges .weekly-challenge-search input:focus,
+.weekly-challenges .weekly-challenge-search input:active,
+.weekly-challenges .weekly-challenge-input:hover,
+.weekly-challenges .weekly-challenge-input:focus,
+.weekly-challenges .weekly-challenge-input:active {
+  width: 100%;
+  border: 1px solid #7f1d1d;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #b91c1c;
+  caret-color: #b91c1c;
+  -webkit-text-fill-color: #b91c1c;
+  opacity: 1;
+  font: inherit;
+  font-size: 16px;
+}
+
+.weekly-challenges .weekly-challenge-search input {
+  border: 0;
+  padding: 0.45rem 0;
+  background: transparent;
+}
+
+.weekly-challenges .weekly-challenge-input {
+  display: block;
+  margin-top: 0.35rem;
+  padding: 0.7rem 0.85rem;
+}
+
+.weekly-challenges .weekly-challenge-search input::placeholder,
+.weekly-challenges .weekly-challenge-input::placeholder {
+  color: #7f1d1d;
+  -webkit-text-fill-color: #7f1d1d;
+  opacity: 1;
+}
+
+.weekly-challenges .weekly-challenge-search:focus-within,
+.weekly-challenges .weekly-challenge-input:focus {
+  border-color: #dc2626;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.28);
+}
+
+.weekly-challenges .weekly-challenge-search input:-webkit-autofill,
+.weekly-challenges .weekly-challenge-input:-webkit-autofill {
+  -webkit-text-fill-color: #b91c1c !important;
+  caret-color: #b91c1c;
+  box-shadow: 0 0 0 1000px #ffffff inset;
+}
+
+.weekly-challenge-form {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 0.2rem;
+}
+
+.weekly-challenge-form label {
+  display: grid;
+  gap: 0.2rem;
+  color: inherit;
+  font-weight: 800;
+}
+
+.weekly-challenge-complete,
+.weekly-challenge-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.7rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  color: #061018;
+  background: linear-gradient(135deg, #3de7ff, #4f7cff);
+  font-family: var(--font-display);
+  font-weight: 800;
+  opacity: 1;
+}
+
+.weekly-challenge-complete:hover,
+.weekly-challenge-complete:focus-visible,
+.weekly-challenge-complete:active,
+.weekly-challenge-submit:hover,
+.weekly-challenge-submit:focus-visible,
+.weekly-challenge-submit:active {
+  color: #061018;
+  background: linear-gradient(135deg, #67eeff, #6b93ff);
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.weekly-challenge-complete.is-completed,
+.weekly-challenge-complete.is-completed:hover,
+.weekly-challenge-complete.is-completed:focus-visible,
+.weekly-challenge-complete.is-completed:active,
+.weekly-challenge-complete.is-completed:disabled {
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+  background: #dc2626;
+  outline-color: #fecaca;
+}
+
+.weekly-challenge-check {
+  color: #ffffff;
+  font-weight: 900;
+}
+
+.weekly-challenge-submit:disabled {
+  color: #7f1d1d;
+  background: #fee2e2;
+  cursor: not-allowed;
+}
+
+.weekly-challenge-card.is-completed {
+  background: #dbeafe;
+  color: #0f172a;
+}
+
+.weekly-challenge-card.is-completed h3,
+.weekly-challenge-card.is-completed p,
+.weekly-challenge-card.is-completed label,
+.weekly-challenge-note {
+  color: #0f172a;
+}
+
+.weekly-challenge-note {
+  margin: 0;
+  font-weight: 800;
+}
+
+@media (max-width: 720px) {
+  .weekly-challenge-search,
+  .weekly-challenge-complete,
+  .weekly-challenge-submit,
+  .weekly-challenges .weekly-challenge-input {
+    width: 100%;
+  }
+}
+
 @media (max-width: 720px) {
   .niko-ai-card {
     grid-template-columns: auto 1fr;

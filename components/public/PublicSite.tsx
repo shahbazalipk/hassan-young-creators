@@ -23,6 +23,7 @@ export function PublicSite({
   const [theme, setTheme] = useState<"dark" | "light">(
     (data.settings?.themeDefault as "dark" | "light") || "dark"
   );
+  const [challengeQuery, setChallengeQuery] = useState("");
   const year = new Date().getFullYear();
 
   useEffect(() => {
@@ -43,6 +44,11 @@ export function PublicSite({
 
   const profile = data.profile;
   const settings = data.settings;
+  const challengeSearch = challengeQuery.trim().toLowerCase();
+  const visibleChallenges = data.challenges.filter((challenge) => {
+    if (!challengeSearch) return true;
+    return `${challenge.title} ${challenge.description}`.toLowerCase().includes(challengeSearch);
+  });
 
   return (
     <>
@@ -533,14 +539,30 @@ export function PublicSite({
                 Weekly Creative Challenges
               </h3>
             </header>
-            <div className="projects-grid" style={{ marginBottom: "3rem" }}>
-              {data.challenges.length === 0 ? (
-                <p className="section-lead reveal">New content will be added soon.</p>
-              ) : (
-                data.challenges.map((challenge) => (
-                  <ChallengeCard key={challenge.id} challenge={challenge} csrfToken={csrfToken} />
-                ))
-              )}
+            <div className="weekly-challenges" style={{ marginBottom: "3rem" }}>
+              <label className="weekly-challenge-search">
+                <span className="weekly-challenge-search-icon" aria-hidden="true">
+                  ⌕
+                </span>
+                <input
+                  type="search"
+                  value={challengeQuery}
+                  onChange={(event) => setChallengeQuery(event.target.value)}
+                  placeholder="Search challenges"
+                  aria-label="Search challenges"
+                />
+              </label>
+              <div className="projects-grid">
+                {data.challenges.length === 0 ? (
+                  <p className="section-lead reveal">New content will be added soon.</p>
+                ) : visibleChallenges.length === 0 ? (
+                  <p className="section-lead">No challenges match that search.</p>
+                ) : (
+                  visibleChallenges.map((challenge) => (
+                    <ChallengeCard key={challenge.id} challenge={challenge} csrfToken={csrfToken} />
+                  ))
+                )}
+              </div>
             </div>
 
             <header className="section-header reveal">

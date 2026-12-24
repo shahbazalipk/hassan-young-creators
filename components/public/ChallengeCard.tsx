@@ -12,6 +12,7 @@ export function ChallengeCard({
   csrfToken: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [completed, setCompleted] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -48,29 +49,47 @@ export function ChallengeCard({
   }
 
   return (
-    <article className="glass-card project-card reveal">
+    <article className={`glass-card project-card reveal weekly-challenge-card${completed ? " is-completed" : ""}`}>
       <div className="project-body">
         <h3>{challenge.title}</h3>
         <p>{challenge.description}</p>
-        <button className="btn btn-primary" type="button" onClick={() => setOpen((v) => !v)} data-cursor="link">
-          {open ? "Hide form" : "I completed this"}
+        <button
+          className={`weekly-challenge-complete${completed ? " is-completed" : ""}`}
+          type="button"
+          aria-pressed={completed}
+          onClick={() => {
+            setCompleted(true);
+            setOpen((value) => !value);
+          }}
+          data-cursor="link"
+        >
+          {completed ? <span className="weekly-challenge-check" aria-hidden="true">✓</span> : null}
+          {completed ? "Completed" : "I Complete This"}
         </button>
         {open ? (
-          <form onSubmit={onSubmit} style={{ marginTop: "0.9rem" }}>
+          <form className="weekly-challenge-form" onSubmit={onSubmit}>
             <label>
               Nickname
-              <input className="admin-input" name="nickname" defaultValue="Anonymous Creator" maxLength={40} />
+              <input className="weekly-challenge-input" name="nickname" defaultValue="Anonymous Creator" maxLength={40} />
             </label>
-            <label style={{ display: "block", marginTop: "0.6rem" }}>
+            <label>
               What did you try? (no private details)
-              <textarea className="admin-input" name="note" rows={3} required minLength={3} maxLength={300} />
+              <textarea
+                className="weekly-challenge-input"
+                name="note"
+                rows={3}
+                required
+                minLength={3}
+                maxLength={300}
+                placeholder="Tell us what you made"
+              />
             </label>
-            <button className="btn btn-ghost" type="submit" disabled={loading} style={{ marginTop: "0.7rem" }}>
+            <button className="weekly-challenge-submit" type="submit" disabled={loading}>
               {loading ? "Sending…" : "Send for approval"}
             </button>
           </form>
         ) : null}
-        {message ? <p className="contact-note" style={{ marginTop: "0.6rem" }}>{message}</p> : null}
+        {message ? <p className="weekly-challenge-note">{message}</p> : null}
       </div>
     </article>
   );
