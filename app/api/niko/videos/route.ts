@@ -32,8 +32,9 @@ export async function POST(request: Request) {
   if (action === "generate") {
     const safety = checkNikoPrompt(body.prompt || "");
     if (!safety.ok) return jsonError(safety.reason);
-    if (!getVideoProviderConfig(body.model).configured) {
-      return jsonError(nikoSetupMessage("video"), 503);
+    const videoConfig = await getVideoProviderConfig(body.model);
+    if (!videoConfig.configured) {
+      return jsonError(videoConfig.setupMessage || nikoSetupMessage("video"), 503);
     }
     const quota = await consumeQuota(guard.workspace.id, guard.workspace.userId, "video");
     if (!quota.ok) return jsonError(quota.error, 429);
@@ -41,6 +42,31 @@ export async function POST(request: Request) {
       data: {
         workspaceId: guard.workspace.id,
         type: "video-generate",
+        status: "queued",
+        progress: 0,
+        inputJson: JSON.stringify(body),
+      },
+    });
+    enqueueNikoJob(job.id);
+    return jsonOk({ jobId: job.id });
+  }
+
+  if (action === "image-to-video") {
+    if (!body.assetId) return jsonError("Upload or choose an image first.");
+    const videoConfig = await getVideoProviderConfig(body.model);
+    if (!videoConfig.configured) {
+      return jsonError(videoConfig.setupMessage || nikoSetupMessage("video"), 503);
+    }
+    const owned = await prisma.nikoAsset.findFirst({
+      where: { id: body.assetId, workspaceId: guard.workspace.id, kind: "image" },
+    });
+    if (!owned) return jsonError("That image is not in this workspace.", 404);
+    const quota = await consumeQuota(guard.workspace.id, guard.workspace.userId, "video");
+    if (!quota.ok) return jsonError(quota.error, 429);
+    const job = await prisma.nikoJob.create({
+      data: {
+        workspaceId: guard.workspace.id,
+        type: "image-to-video",
         status: "queued",
         progress: 0,
         inputJson: JSON.stringify(body),

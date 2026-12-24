@@ -9,9 +9,9 @@ test("Nico AI opens directly to chat and keeps admin protected", async ({ page }
   await expect(page.getByRole("button", { name: "Explain this simply" })).toBeVisible();
   await expect(page.getByRole("button", { name: "New Chat" })).toBeVisible();
 
-  await page.getByPlaceholder("Message Nico AI").fill("What is photosynthesis?");
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("Nico AI chat is not connected yet")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Image" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Video" })).toBeVisible();
+  await expect(page.getByText("Nico AI chat is not connected yet")).toHaveCount(0);
 
   await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
 

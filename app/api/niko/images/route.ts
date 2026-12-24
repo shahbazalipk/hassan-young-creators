@@ -10,6 +10,8 @@ import { editProviderImage, generateProviderImage } from "@/lib/niko/providers/i
 import { getObject } from "@/lib/niko/storage";
 import { prisma as db } from "@/lib/db";
 import { enqueueNikoJob } from "@/lib/niko/jobs";
+import { randomToken } from "@/lib/security";
+import sharp from "sharp";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -18,6 +20,19 @@ async function loadOwnedAsset(workspaceId: string, assetId: string) {
   const asset = await prisma.nikoAsset.findFirst({ where: { id: assetId, workspaceId } });
   if (!asset) throw new Error("That image is not in this workspace.");
   return { asset, body: await getObject(asset.storageKey) };
+}
+
+async function asPng(body: Buffer) {
+  return Buffer.from(await sharp(body).rotate().png().toBuffer());
+}
+
+async function publicImageUrl(asset: { id: string; shareToken: string | null }) {
+  const shareToken = asset.shareToken || randomToken(16);
+  if (!asset.shareToken) {
+    await prisma.nikoAsset.update({ where: { id: asset.id }, data: { shareToken } });
+  }
+  const base = (process.env.APP_URL || "").replace(/\/$/, "");
+  return `${base}/api/niko/share/${shareToken}`;
 }
 
 export async function POST(request: Request) {
@@ -40,12 +55,13 @@ export async function POST(request: Request) {
     if (action === "generate") {
       const safety = checkNikoPrompt(body.prompt || "");
       if (!safety.ok) return jsonError(safety.reason);
-      if (!getImageProviderConfig(body.model).configured) {
-        return jsonError(nikoSetupMessage("image"), 503);
+      const imageConfig = await getImageProviderConfig(body.model);
+      if (!imageConfig.configured) {
+        return jsonError(imageConfig.setupMessage || nikoSetupMessage("image"), 503);
       }
       const quota = await consumeQuota(guard.workspace.id, guard.workspace.userId, "image");
       if (!quota.ok) return jsonError(quota.error, 429);
-      const image = await generateProviderImage(body.prompt || "", body.model);
+      const image = await asPng(await generateProviderImage(body.prompt || "", body.model));
       const asset = await saveNikoAsset({
         workspaceId: guard.workspace.id,
         kind: "image",
@@ -61,8 +77,9 @@ export async function POST(request: Request) {
       if (!body.assetId && body.prompt) {
         const safety = checkNikoPrompt(body.prompt);
         if (!safety.ok) return jsonError(safety.reason);
-        if (!getImageProviderConfig(body.model).configured) {
-          return jsonError(nikoSetupMessage("image"), 503);
+        const imageConfig = await getImageProviderConfig(body.model);
+        if (!imageConfig.configured) {
+          return jsonError(imageConfig.setupMessage || nikoSetupMessage("image"), 503);
         }
       }
       if (!body.assetId && !body.prompt) {
@@ -101,12 +118,16 @@ export async function POST(request: Request) {
       const style = body.style || body.prompt || "vivid";
       const safety = checkNikoPrompt(style, 200);
       if (!safety.ok) return jsonError(safety.reason);
-      if (getImageProviderConfig(body.model).configured && body.prompt) {
-        output = await editProviderImage({
-          prompt: body.prompt,
-          image: source.body,
-          model: body.model,
-        });
+      const imageConfig = await getImageProviderConfig(body.model);
+      if (imageConfig.configured && body.prompt) {
+        output = await asPng(
+          await editProviderImage({
+            prompt: body.prompt,
+            image: source.body,
+            model: body.model,
+            publicImageUrl: await publicImageUrl(source.asset),
+          })
+        );
       } else {
         output = await stylizeLocal(source.body, style);
       }
@@ -114,19 +135,23 @@ export async function POST(request: Request) {
     } else if (action === "edit") {
       const safety = checkNikoPrompt(body.prompt || "");
       if (!safety.ok) return jsonError(safety.reason);
-      if (!getImageProviderConfig(body.model).configured) {
-        return jsonError(nikoSetupMessage("image"), 503);
+      const imageConfig = await getImageProviderConfig(body.model);
+      if (!imageConfig.configured) {
+        return jsonError(imageConfig.setupMessage || nikoSetupMessage("image"), 503);
       }
       let mask: Buffer | undefined;
       if (body.maskAssetId) {
         mask = (await loadOwnedAsset(guard.workspace.id, body.maskAssetId)).body;
       }
-      output = await editProviderImage({
-        prompt: body.prompt || "",
-        image: source.body,
-        mask,
-        model: body.model,
-      });
+      output = await asPng(
+        await editProviderImage({
+          prompt: body.prompt || "",
+          image: source.body,
+          mask,
+          model: body.model,
+          publicImageUrl: await publicImageUrl(source.asset),
+        })
+      );
       filename = "niko-edited.png";
     } else {
       return jsonError("Unknown image action.");

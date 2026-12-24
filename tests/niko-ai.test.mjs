@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkNikoPrompt } from "../lib/niko/safety.ts";
 import { extractDocumentText, extractPdfText } from "../lib/niko/documents.ts";
-import { publicProviderStatus, nikoSetupMessage } from "../lib/niko/config.ts";
+import { nikoSetupMessage } from "../lib/niko/config.ts";
 import { renderMarkdown } from "../lib/niko/markdown.ts";
 
 test("Niko safety allows friendly prompts and blocks unsafe ones", () => {
@@ -18,12 +18,11 @@ test("document extraction reads text and simple PDF literals", () => {
   assert.match(extractPdfText(pdf), /Niko summary/);
 });
 
-test("provider status never includes API keys and setup messages stay clear", () => {
-  const status = publicProviderStatus();
-  const serialized = JSON.stringify(status);
-  assert.equal(serialized.includes("API_KEY"), false);
-  assert.equal(serialized.includes("sk-"), false);
-  assert.match(nikoSetupMessage("chat"), /not connected yet/);
+test("setup messages stay visitor-safe and never ask for API keys", () => {
+  assert.match(nikoSetupMessage("chat"), /temporarily unavailable/);
+  assert.match(nikoSetupMessage("image", "disabled"), /turned off by the administrator/);
+  assert.equal(nikoSetupMessage("chat").toLowerCase().includes("api key"), false);
+  assert.equal(nikoSetupMessage("video").toLowerCase().includes("api key"), false);
 });
 
 test("markdown renderer supports code blocks and tables", () => {

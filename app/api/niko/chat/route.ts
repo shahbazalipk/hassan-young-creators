@@ -81,8 +81,8 @@ export async function POST(request: Request) {
 
   const settings = await getNikoSettings();
   const model = body.model || guard.workspace.preferredModel || settings.chatModel || undefined;
-  const config = getChatProviderConfig(model);
-  if (!config.configured) return jsonError(nikoSetupMessage("chat"), 503);
+  const config = await getChatProviderConfig(model);
+  if (!config.configured) return jsonError(config.setupMessage || nikoSetupMessage("chat"), 503);
 
   let chat = body.chatId
     ? await prisma.nikoChat.findFirst({ where: { id: body.chatId, workspaceId: guard.workspace.id } })

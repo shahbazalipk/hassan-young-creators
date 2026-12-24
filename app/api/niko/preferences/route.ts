@@ -20,7 +20,7 @@ export async function GET() {
       uploadsEnabled: settings.uploadsEnabled,
       ttsEnabled: settings.ttsEnabled,
     },
-    providers: publicProviderStatus(),
+    providers: await publicProviderStatus(),
   });
 }
 

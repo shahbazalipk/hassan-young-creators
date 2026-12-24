@@ -627,7 +627,7 @@ model NikoJob {
   @@index([workspaceId, createdAt])
 }
 
-/// Server-side Niko AI settings. API keys are never stored here.
+/// Server-side Niko AI settings. API keys are stored encrypted and never sent to the browser.
 model NikoSetting {
   id                   String  @id @default("default")
   unlimitedMode        Boolean @default(false)
@@ -637,6 +637,15 @@ model NikoSetting {
   chatModel            String  @default("")
   imageModel           String  @default("")
   videoModel           String  @default("")
+  chatEnabled          Boolean @default(true)
+  imageEnabled         Boolean @default(true)
+  videoEnabled         Boolean @default(true)
+  chatApiKeyEnc        String  @default("")
+  imageApiKeyEnc       String  @default("")
+  videoApiKeyEnc       String  @default("")
+  chatBaseUrl          String  @default("")
+  imageBaseUrl         String  @default("")
+  videoBaseUrl         String  @default("")
   guestDailyChatLimit  Int     @default(40)
   guestDailyImageLimit Int     @default(8)
   guestDailyVideoLimit Int     @default(3)

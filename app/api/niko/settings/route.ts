@@ -19,7 +19,7 @@ export async function GET() {
       imageProvider: settings.imageProvider,
       videoProvider: settings.videoProvider,
     },
-    providers: publicProviderStatus(),
+    providers: await publicProviderStatus(),
   });
 }
 

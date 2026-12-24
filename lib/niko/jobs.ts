@@ -10,11 +10,7 @@ import {
   resizeVideo,
   trimVideo,
 } from "@/lib/niko/ffmpeg";
-import {
-  downloadProviderVideo,
-  pollProviderVideo,
-  startProviderVideo,
-} from "@/lib/niko/providers/video";
+import { generateProviderVideo } from "@/lib/niko/providers/video";
 import { generateProviderImage } from "@/lib/niko/providers/image";
 
 async function setJob(
@@ -38,27 +34,22 @@ export async function processNikoJob(jobId: string): Promise<void> {
   const input = JSON.parse(job.inputJson) as Record<string, unknown>;
 
   try {
-    if (job.type === "video-generate") {
-      const prompt = String(input.prompt || "");
-      const providerJobId = await startProviderVideo(prompt, String(input.model || ""));
-      await setJob(jobId, { progress: 20 });
-      let videoUrl = "";
-      for (let i = 0; i < 40; i += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-        const poll = await pollProviderVideo(providerJobId);
-        await setJob(jobId, { progress: Math.min(85, 20 + i * 2) });
-        if (poll.status === "failed") throw new Error(poll.error || "Video generation failed.");
-        if (poll.status === "succeeded" && poll.url) {
-          videoUrl = poll.url;
-          break;
-        }
+    if (job.type === "video-generate" || job.type === "image-to-video") {
+      const prompt = String(input.prompt || (job.type === "image-to-video" ? "Bring this picture to life with gentle natural motion" : ""));
+      let image: Buffer | undefined;
+      if (typeof input.assetId === "string" && input.assetId) {
+        image = (await loadAssetBuffer(job.workspaceId, input.assetId)).body;
       }
-      if (!videoUrl) throw new Error("Video generation timed out. Please retry.");
-      const body = await downloadProviderVideo(videoUrl);
+      await setJob(jobId, { progress: 20 });
+      const body = await generateProviderVideo({
+        prompt,
+        image,
+        model: String(input.model || ""),
+      });
       const asset = await saveNikoAsset({
         workspaceId: job.workspaceId,
         kind: "video",
-        filename: "niko-video.mp4",
+        filename: job.type === "image-to-video" ? "niko-image-video.mp4" : "niko-video.mp4",
         mimeType: "video/mp4",
         body,
         projectId: typeof input.projectId === "string" ? input.projectId : null,

@@ -1,6 +1,9 @@
 /** Server-only Nico AI configuration. Never import this into client components. */
 
-function firstNonEmpty(...values: Array<string | undefined>): string {
+import { decryptSecret } from "@/lib/niko/secrets";
+import { getNikoSettings } from "@/lib/niko/workspace";
+
+function firstNonEmpty(...values: Array<string | undefined | null>): string {
   for (const value of values) {
     const trimmed = String(value || "").trim();
     if (trimmed) return trimmed;
@@ -9,76 +12,210 @@ function firstNonEmpty(...values: Array<string | undefined>): string {
 }
 
 export type NikoProviderKind = "chat" | "image" | "video";
+export type NikoProviderSource = "admin" | "env" | "free" | "none";
 
 export type NikoProviderConfig = {
   kind: NikoProviderKind;
   adapter: string;
   configured: boolean;
+  enabled: boolean;
+  source: NikoProviderSource;
   baseUrl: string;
   model: string;
   apiKey: string;
+  setupMessage: string;
 };
 
-export function getChatProviderConfig(modelOverride?: string): NikoProviderConfig {
-  const apiKey = firstNonEmpty(
-    process.env.NIKO_CHAT_API_KEY,
-    process.env.OPENAI_API_KEY,
-    process.env.QUIZ_AI_API_KEY
-  );
-  const baseUrl = firstNonEmpty(
-    process.env.NIKO_CHAT_BASE_URL,
-    process.env.QUIZ_AI_BASE_URL,
-    "https://api.openai.com/v1"
-  ).replace(/\/$/, "");
-  const model = firstNonEmpty(
-    modelOverride,
-    process.env.NIKO_CHAT_MODEL,
-    process.env.QUIZ_AI_MODEL,
-    "gpt-4o-mini"
-  );
-  return {
-    kind: "chat",
-    adapter: "openai-compatible",
-    configured: Boolean(apiKey),
-    baseUrl,
-    model,
-    apiKey,
-  };
+function envChatKey() {
+  return firstNonEmpty(process.env.NIKO_CHAT_API_KEY, process.env.OPENAI_API_KEY, process.env.QUIZ_AI_API_KEY);
 }
 
-export function getImageProviderConfig(modelOverride?: string): NikoProviderConfig {
-  const apiKey = firstNonEmpty(
+function envImageKey() {
+  return firstNonEmpty(
     process.env.NIKO_IMAGE_API_KEY,
     process.env.NIKO_CHAT_API_KEY,
     process.env.OPENAI_API_KEY
   );
-  const baseUrl = firstNonEmpty(
-    process.env.NIKO_IMAGE_BASE_URL,
-    process.env.NIKO_CHAT_BASE_URL,
-    "https://api.openai.com/v1"
-  ).replace(/\/$/, "");
-  const model = firstNonEmpty(modelOverride, process.env.NIKO_IMAGE_MODEL, "dall-e-3");
+}
+
+function envVideoKey() {
+  return firstNonEmpty(process.env.NIKO_VIDEO_API_KEY, process.env.POLLINATIONS_API_KEY);
+}
+
+export function nikoSetupMessage(kind: NikoProviderKind, reason: "disabled" | "unavailable" = "unavailable"): string {
+  if (reason === "disabled") {
+    if (kind === "chat") return "Chat is turned off by the administrator.";
+    if (kind === "image") return "Image tools are turned off by the administrator.";
+    return "Video tools are turned off by the administrator.";
+  }
+  if (kind === "chat") {
+    return "Nico AI chat is temporarily unavailable. Please try again in a moment.";
+  }
+  if (kind === "image") {
+    return "Image generation is temporarily unavailable. Please try again in a moment.";
+  }
+  return "Video generation is temporarily unavailable. Please try again in a moment.";
+}
+
+export async function getChatProviderConfig(modelOverride?: string): Promise<NikoProviderConfig> {
+  const settings = await getNikoSettings();
+  if (settings.chatEnabled === false) {
+    return {
+      kind: "chat",
+      adapter: "disabled",
+      configured: false,
+      enabled: false,
+      source: "none",
+      baseUrl: "",
+      model: "",
+      apiKey: "",
+      setupMessage: nikoSetupMessage("chat", "disabled"),
+    };
+  }
+
+  const adminKey = decryptSecret(settings.chatApiKeyEnc);
+  const envKey = envChatKey();
+  const apiKey = firstNonEmpty(adminKey, envKey);
+  if (apiKey) {
+    return {
+      kind: "chat",
+      adapter: "openai-compatible",
+      configured: true,
+      enabled: true,
+      source: adminKey ? "admin" : "env",
+      baseUrl: firstNonEmpty(
+        settings.chatBaseUrl,
+        process.env.NIKO_CHAT_BASE_URL,
+        process.env.QUIZ_AI_BASE_URL,
+        "https://api.openai.com/v1"
+      ).replace(/\/$/, ""),
+      model: firstNonEmpty(modelOverride, settings.chatModel, process.env.NIKO_CHAT_MODEL, process.env.QUIZ_AI_MODEL, "gpt-4o-mini"),
+      apiKey,
+      setupMessage: "",
+    };
+  }
+
   return {
-    kind: "image",
-    adapter: "openai-compatible",
-    configured: Boolean(apiKey),
-    baseUrl,
-    model,
-    apiKey,
+    kind: "chat",
+    adapter: "pollinations-chat",
+    configured: true,
+    enabled: true,
+    source: "free",
+    baseUrl: "https://text.pollinations.ai",
+    model: "openai",
+    apiKey: "",
+    setupMessage: "",
   };
 }
 
-export function getVideoProviderConfig(modelOverride?: string): NikoProviderConfig {
-  const apiKey = firstNonEmpty(process.env.NIKO_VIDEO_API_KEY);
-  const baseUrl = firstNonEmpty(process.env.NIKO_VIDEO_BASE_URL).replace(/\/$/, "");
-  const model = firstNonEmpty(modelOverride, process.env.NIKO_VIDEO_MODEL, "video-default");
+export async function getImageProviderConfig(modelOverride?: string): Promise<NikoProviderConfig> {
+  const settings = await getNikoSettings();
+  if (settings.imageEnabled === false) {
+    return {
+      kind: "image",
+      adapter: "disabled",
+      configured: false,
+      enabled: false,
+      source: "none",
+      baseUrl: "",
+      model: "",
+      apiKey: "",
+      setupMessage: nikoSetupMessage("image", "disabled"),
+    };
+  }
+
+  const adminKey = decryptSecret(settings.imageApiKeyEnc);
+  const envKey = envImageKey();
+  const apiKey = firstNonEmpty(adminKey, envKey);
+  if (apiKey) {
+    return {
+      kind: "image",
+      adapter: "openai-compatible",
+      configured: true,
+      enabled: true,
+      source: adminKey ? "admin" : "env",
+      baseUrl: firstNonEmpty(
+        settings.imageBaseUrl,
+        process.env.NIKO_IMAGE_BASE_URL,
+        process.env.NIKO_CHAT_BASE_URL,
+        "https://api.openai.com/v1"
+      ).replace(/\/$/, ""),
+      model: firstNonEmpty(modelOverride, settings.imageModel, process.env.NIKO_IMAGE_MODEL, "dall-e-3"),
+      apiKey,
+      setupMessage: "",
+    };
+  }
+
+  return {
+    kind: "image",
+    adapter: "pollinations-image",
+    configured: true,
+    enabled: true,
+    source: "free",
+    baseUrl: "https://image.pollinations.ai",
+    model: firstNonEmpty(modelOverride, settings.imageModel, "sana"),
+    apiKey: "",
+    setupMessage: "",
+  };
+}
+
+export async function getVideoProviderConfig(modelOverride?: string): Promise<NikoProviderConfig> {
+  const settings = await getNikoSettings();
+  if (settings.videoEnabled === false) {
+    return {
+      kind: "video",
+      adapter: "disabled",
+      configured: false,
+      enabled: false,
+      source: "none",
+      baseUrl: "",
+      model: "",
+      apiKey: "",
+      setupMessage: nikoSetupMessage("video", "disabled"),
+    };
+  }
+
+  const adminKey = decryptSecret(settings.videoApiKeyEnc);
+  const envKey = envVideoKey();
+  const apiKey = firstNonEmpty(adminKey, envKey);
+  const baseUrl = firstNonEmpty(settings.videoBaseUrl, process.env.NIKO_VIDEO_BASE_URL);
+  if (apiKey && baseUrl) {
+    return {
+      kind: "video",
+      adapter: "generic-http",
+      configured: true,
+      enabled: true,
+      source: adminKey ? "admin" : "env",
+      baseUrl: baseUrl.replace(/\/$/, ""),
+      model: firstNonEmpty(modelOverride, settings.videoModel, process.env.NIKO_VIDEO_MODEL, "video-default"),
+      apiKey,
+      setupMessage: "",
+    };
+  }
+  if (apiKey && firstNonEmpty(process.env.POLLINATIONS_API_KEY, adminKey)) {
+    return {
+      kind: "video",
+      adapter: "pollinations-video",
+      configured: true,
+      enabled: true,
+      source: adminKey ? "admin" : "env",
+      baseUrl: "https://gen.pollinations.ai",
+      model: firstNonEmpty(modelOverride, settings.videoModel, process.env.NIKO_VIDEO_MODEL, "google/veo-3.1-fast"),
+      apiKey,
+      setupMessage: "",
+    };
+  }
+
   return {
     kind: "video",
-    adapter: "generic-http",
-    configured: Boolean(apiKey && baseUrl),
-    baseUrl,
-    model,
-    apiKey,
+    adapter: "huggingface-ltx",
+    configured: true,
+    enabled: true,
+    source: "free",
+    baseUrl: "https://lightricks-ltx-video-distilled.hf.space",
+    model: firstNonEmpty(modelOverride, settings.videoModel, "ltx-video-distilled"),
+    apiKey: firstNonEmpty(process.env.HF_TOKEN, process.env.HUGGINGFACE_API_KEY),
+    setupMessage: "",
   };
 }
 
@@ -99,43 +236,47 @@ export function getS3Config() {
   };
 }
 
-export function nikoSetupMessage(kind: NikoProviderKind): string {
-  if (kind === "chat") {
-    return "Nico AI chat is not connected yet. Add a chat API key on the server, then try again.";
-  }
-  if (kind === "image") {
-    return "Image generation is not connected yet. Ask a parent or admin to add an image API key on the server, then try again.";
-  }
-  return "Video generation is not connected yet. Ask a parent or admin to add a video API key and provider URL on the server. Video editing with uploaded clips still works.";
+function publicProvider(config: NikoProviderConfig) {
+  return {
+    configured: config.configured,
+    enabled: config.enabled,
+    adapter: config.adapter,
+    model: config.model,
+    source: config.source,
+    setupMessage: config.setupMessage,
+  };
 }
 
-export function publicProviderStatus() {
-  const chat = getChatProviderConfig();
-  const image = getImageProviderConfig();
-  const video = getVideoProviderConfig();
+export async function publicProviderStatus() {
+  const [chat, image, video] = await Promise.all([
+    getChatProviderConfig(),
+    getImageProviderConfig(),
+    getVideoProviderConfig(),
+  ]);
   const s3 = getS3Config();
   return {
-    chat: {
-      configured: chat.configured,
-      adapter: chat.adapter,
-      model: chat.model,
-      setupMessage: chat.configured ? "" : nikoSetupMessage("chat"),
-    },
-    image: {
-      configured: image.configured,
-      adapter: image.adapter,
-      model: image.model,
-      setupMessage: image.configured ? "" : nikoSetupMessage("image"),
-    },
-    video: {
-      configured: video.configured,
-      adapter: video.adapter,
-      model: video.model,
-      setupMessage: video.configured ? "" : nikoSetupMessage("video"),
-    },
+    chat: publicProvider(chat),
+    image: publicProvider(image),
+    video: publicProvider(video),
     storage: {
       mode: s3.configured ? "s3-compatible" : "local-secure",
       s3Configured: s3.configured,
     },
   };
+}
+
+export function providerAuthHeaders(apiKey: string): Record<string, string> {
+  return apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
+}
+
+export function friendlyProviderError(status: number, detail: string, kind: NikoProviderKind): string {
+  if (status === 402 || status === 429 || /rate limit|quota|FREE_LIMIT|insufficient_quota/i.test(detail)) {
+    return "The AI service is busy or reached a free usage limit. Please wait a minute and try again.";
+  }
+  if (kind === "chat" && /model/i.test(detail)) {
+    return "The selected chat model is not available from the provider.";
+  }
+  if (kind === "chat") return "The chat provider could not start a reply. Please retry.";
+  if (kind === "image") return "The image provider could not finish that picture. Please retry.";
+  return "The video provider could not finish that clip. Please retry.";
 }

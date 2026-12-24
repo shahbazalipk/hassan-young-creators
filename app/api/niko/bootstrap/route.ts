@@ -48,7 +48,7 @@ export async function GET() {
     isAdmin: Boolean(admin),
     unlimitedMode: unlimited,
     unlimitedSetting: settings.unlimitedMode,
-    providers: publicProviderStatus(),
+    providers: await publicProviderStatus(),
     ffmpeg,
     settings: {
       chatModel: settings.chatModel,

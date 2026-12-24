@@ -13,7 +13,7 @@ export async function GET(_: Request, context: { params: Promise<{ token: string
   return new Response(new Uint8Array(body), {
     headers: {
       "Content-Type": asset.mimeType,
-      "Cache-Control": "private, max-age=300",
+      "Cache-Control": "public, max-age=300",
       "Content-Disposition": `inline; filename="${asset.filename.replace(/"/g, "")}"`,
     },
   });

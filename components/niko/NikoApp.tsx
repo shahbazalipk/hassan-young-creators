@@ -20,7 +20,8 @@ type Asset = {
   downloadUrl: string;
 };
 type Features = { voiceEnabled: boolean; uploadsEnabled: boolean; ttsEnabled: boolean };
-type View = "chat" | "library" | "settings";
+type View = "chat" | "image" | "video" | "library" | "settings";
+type ProviderInfo = { configured?: boolean; enabled?: boolean; setupMessage?: string };
 
 const SUGGESTIONS = [
   "Explain this simply",
@@ -55,6 +56,12 @@ export function NikoApp() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [setupMessage, setSetupMessage] = useState("");
+  const [providers, setProviders] = useState<Record<string, ProviderInfo>>({});
+  const [imagePrompt, setImagePrompt] = useState("");
+  const [editPrompt, setEditPrompt] = useState("");
+  const [videoPrompt, setVideoPrompt] = useState("");
+  const [selectedAssetId, setSelectedAssetId] = useState("");
+  const [previewAsset, setPreviewAsset] = useState<Asset | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [features, setFeatures] = useState<Features>({
     voiceEnabled: true,
@@ -80,6 +87,7 @@ export function NikoApp() {
     setChats(data.chats || []);
     setAssets(data.assets || []);
     setIsAdmin(data.isAdmin === true);
+    setProviders(data.providers || {});
     setSetupMessage(data.providers?.chat?.configured ? "" : data.providers?.chat?.setupMessage || "");
     setFeatures(data.features || { voiceEnabled: true, uploadsEnabled: true, ttsEnabled: true });
     setCustomInstructions(data.preferences?.customInstructions || "");
@@ -300,6 +308,71 @@ export function NikoApp() {
     window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
   }
 
+  async function refreshAssets() {
+    const assetData = await readJson(await fetch("/api/niko/assets", { cache: "no-store" }));
+    setAssets(assetData.assets || []);
+    return assetData.assets || [];
+  }
+
+  async function pollJob(jobId: string) {
+    for (let i = 0; i < 60; i += 1) {
+      const data = await readJson(await fetch(`/api/niko/jobs/${jobId}`, { cache: "no-store" }));
+      if (data.job?.status === "succeeded") return data.job.asset as Asset;
+      if (data.job?.status === "failed") throw new Error(data.job.error || "That job failed.");
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+    throw new Error("That job is taking too long. Please retry.");
+  }
+
+  async function runImageAction(payload: Record<string, unknown>) {
+    setBusy(true);
+    setError("");
+    try {
+      const data = await readJson(
+        await fetch("/api/niko/images", {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload),
+        })
+      );
+      if (data.jobId) {
+        const asset = await pollJob(data.jobId);
+        setPreviewAsset(asset);
+      } else if (data.asset) {
+        setPreviewAsset(data.asset);
+        setSelectedAssetId(data.asset.id);
+      }
+      await refreshAssets();
+      setStatus("Image ready.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Image request failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runVideoAction(payload: Record<string, unknown>) {
+    setBusy(true);
+    setError("");
+    try {
+      const data = await readJson(
+        await fetch("/api/niko/videos", {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload),
+        })
+      );
+      const asset = data.jobId ? await pollJob(data.jobId) : data.asset;
+      if (asset) setPreviewAsset(asset);
+      await refreshAssets();
+      setStatus("Video ready.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Video request failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function updateChat(id: string, patch: Record<string, unknown>) {
     await readJson(
       await fetch("/api/niko/chats", {
@@ -340,7 +413,7 @@ export function NikoApp() {
           />
         </label>
         <nav className="nico-nav">
-          {(["chat", "library", "settings"] as View[]).map((id) => (
+          {(["chat", "image", "video", "library", "settings"] as View[]).map((id) => (
             <button
               key={id}
               type="button"
@@ -348,11 +421,8 @@ export function NikoApp() {
               onClick={() => {
                 setView(id);
                 setSidebarOpen(false);
-                if (id === "library") {
-                  fetch("/api/niko/assets", { cache: "no-store" })
-                    .then(readJson)
-                    .then((data) => setAssets(data.assets || []))
-                    .catch((err) => setError(err.message));
+                if (id === "library" || id === "image" || id === "video") {
+                  refreshAssets().catch((err) => setError(err.message));
                 }
               }}
             >
@@ -523,7 +593,7 @@ export function NikoApp() {
                   ref={fileRef}
                   type="file"
                   hidden
-                  accept="image/*,.txt,.md,.csv,.json,.pdf"
+                  accept="image/*,video/mp4,video/webm,.txt,.md,.csv,.json,.pdf"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (file) uploadFile(file);
@@ -551,6 +621,135 @@ export function NikoApp() {
                 )}
               </div>
             </form>
+          </section>
+        ) : null}
+
+        {view === "image" ? (
+          <section className="nico-panel">
+            <h2>Image tools</h2>
+            {providers.image?.configured === false ? (
+              <p className="nico-setup">{providers.image.setupMessage}</p>
+            ) : null}
+            <label>
+              Image prompt
+              <textarea
+                value={imagePrompt}
+                onChange={(event) => setImagePrompt(event.target.value)}
+                rows={3}
+                placeholder="A friendly robot reading a book"
+              />
+            </label>
+            <button
+              type="button"
+              className="nico-btn nico-btn-primary"
+              disabled={busy || !imagePrompt.trim()}
+              onClick={() => runImageAction({ action: "generate", prompt: imagePrompt })}
+            >
+              Generate image
+            </button>
+            <label>
+              Edit prompt
+              <textarea
+                value={editPrompt}
+                onChange={(event) => setEditPrompt(event.target.value)}
+                rows={3}
+                placeholder="Make the apple bright green"
+              />
+            </label>
+            <label>
+              Source image
+              <select value={selectedAssetId} onChange={(event) => setSelectedAssetId(event.target.value)}>
+                <option value="">Choose an uploaded or generated image</option>
+                {assets
+                  .filter((asset) => asset.kind === "image")
+                  .map((asset) => (
+                    <option key={asset.id} value={asset.id}>
+                      {asset.filename}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="nico-btn"
+              disabled={busy || !selectedAssetId || !editPrompt.trim()}
+              onClick={() => runImageAction({ action: "edit", assetId: selectedAssetId, prompt: editPrompt })}
+            >
+              Edit image
+            </button>
+            <button
+              type="button"
+              className="nico-btn"
+              disabled={busy || (!selectedAssetId && !imagePrompt.trim())}
+              onClick={() =>
+                runImageAction({
+                  action: "animate",
+                  assetId: selectedAssetId || undefined,
+                  prompt: imagePrompt || undefined,
+                })
+              }
+            >
+              Animate image
+            </button>
+            {previewAsset?.kind === "image" ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={previewAsset.url} alt={previewAsset.filename} />
+            ) : null}
+            {previewAsset?.kind === "video" ? <video src={previewAsset.url} controls /> : null}
+          </section>
+        ) : null}
+
+        {view === "video" ? (
+          <section className="nico-panel">
+            <h2>Video tools</h2>
+            {providers.video?.configured === false ? (
+              <p className="nico-setup">{providers.video.setupMessage}</p>
+            ) : null}
+            <label>
+              Video prompt
+              <textarea
+                value={videoPrompt}
+                onChange={(event) => setVideoPrompt(event.target.value)}
+                rows={3}
+                placeholder="A red ball bouncing on a wooden table"
+              />
+            </label>
+            <button
+              type="button"
+              className="nico-btn nico-btn-primary"
+              disabled={busy || !videoPrompt.trim()}
+              onClick={() => runVideoAction({ action: "generate", prompt: videoPrompt })}
+            >
+              Generate video
+            </button>
+            <label>
+              Source image
+              <select value={selectedAssetId} onChange={(event) => setSelectedAssetId(event.target.value)}>
+                <option value="">Choose an image to animate into video</option>
+                {assets
+                  .filter((asset) => asset.kind === "image")
+                  .map((asset) => (
+                    <option key={asset.id} value={asset.id}>
+                      {asset.filename}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="nico-btn"
+              disabled={busy || !selectedAssetId}
+              onClick={() =>
+                runVideoAction({
+                  action: "image-to-video",
+                  assetId: selectedAssetId,
+                  prompt: videoPrompt || "Bring this picture to life with gentle natural motion",
+                })
+              }
+            >
+              Image to video
+            </button>
+            {previewAsset?.kind === "video" ? <video src={previewAsset.url} controls /> : null}
           </section>
         ) : null}
 
@@ -584,6 +783,8 @@ export function NikoApp() {
                       {asset.kind === "image" ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={asset.url} alt={asset.filename} />
+                      ) : asset.kind === "video" ? (
+                        <video src={asset.url} controls />
                       ) : (
                         <p>{asset.filename}</p>
                       )}

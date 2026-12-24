@@ -12,6 +12,12 @@ type AdminPayload = {
     chatModel: string;
     imageModel: string;
     videoModel: string;
+    chatEnabled: boolean;
+    imageEnabled: boolean;
+    videoEnabled: boolean;
+    chatBaseUrl: string;
+    imageBaseUrl: string;
+    videoBaseUrl: string;
     guestDailyChatLimit: number;
     guestDailyImageLimit: number;
     guestDailyVideoLimit: number;
@@ -21,12 +27,20 @@ type AdminPayload = {
     ttsEnabled: boolean;
   };
   providers: {
-    chat: { configured: boolean };
-    image: { configured: boolean };
-    video: { configured: boolean };
+    chat: { configured: boolean; enabled?: boolean; source?: string; adapter?: string };
+    image: { configured: boolean; enabled?: boolean; source?: string; adapter?: string };
+    video: { configured: boolean; enabled?: boolean; source?: string; adapter?: string };
     storage: { mode: string };
   };
-  keys: { chat: boolean; image: boolean; video: boolean; note: string };
+  keys: {
+    chat: boolean;
+    image: boolean;
+    video: boolean;
+    chatSaved?: boolean;
+    imageSaved?: boolean;
+    videoSaved?: boolean;
+    note: string;
+  };
   stats: { workspaces: number; chats: number; assets: number; jobs: number; storageBytes: number; ffmpeg: boolean };
   users: Array<{ id: string; email: string; displayName: string; role: string }>;
   usage: Array<{ day: string; kind: string; count: number }>;
@@ -37,6 +51,10 @@ export function NikoAdmin() {
   const [data, setData] = useState<AdminPayload | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [chatApiKey, setChatApiKey] = useState("");
+  const [imageApiKey, setImageApiKey] = useState("");
+  const [videoApiKey, setVideoApiKey] = useState("");
+  const [testing, setTesting] = useState("");
 
   async function load() {
     const boot = await fetch("/api/niko/bootstrap", { cache: "no-store" }).then((res) => res.json());
@@ -82,7 +100,39 @@ export function NikoAdmin() {
       return;
     }
     setNotice(json.notice || "Saved.");
+    setChatApiKey("");
+    setImageApiKey("");
+    setVideoApiKey("");
     await load();
+  }
+
+  async function testConnection(kind: "chat" | "image" | "video") {
+    setError("");
+    setNotice("");
+    setTesting(kind);
+    try {
+      const res = await fetch("/api/niko/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrf },
+        body: JSON.stringify({ action: "test", kind }),
+      });
+      const json = await res.json();
+      if (!res.ok || json.ok === false) throw new Error(json.error || "Connection test failed.");
+      setNotice(json.detail || `${kind} connection succeeded.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Connection test failed.");
+    } finally {
+      setTesting("");
+    }
+  }
+
+  function statusLabel(kind: "chat" | "image" | "video") {
+    const provider = data?.providers[kind];
+    if (!provider?.enabled) return "Disconnected · turned off";
+    if (provider.configured) {
+      return `Connected · ${provider.source === "free" ? "free fallback" : provider.source || "server"}`;
+    }
+    return "Disconnected";
   }
 
   if (error && !data) {
@@ -113,34 +163,28 @@ export function NikoAdmin() {
       {notice ? <p>{notice}</p> : null}
 
       <section>
-        <h2>Providers and API keys</h2>
+        <h2>AI Provider Settings</h2>
         <p>{data.keys.note}</p>
+        <p>Visitors never enter API keys. Leave a key field blank to keep the saved key, or use the free fallback.</p>
         <ul>
-          <li>Chat key: {data.keys.chat ? "configured on server" : "missing"}</li>
-          <li>Image key: {data.keys.image ? "configured on server" : "missing"}</li>
-          <li>Video key: {data.keys.video ? "configured on server" : "missing"}</li>
+          <li>Chat: {statusLabel("chat")}</li>
+          <li>Image: {statusLabel("image")}</li>
+          <li>Video: {statusLabel("video")}</li>
           <li>Storage: {data.providers.storage.mode}</li>
           <li>FFmpeg: {data.stats.ffmpeg ? "available" : "missing"}</li>
         </ul>
+
+        <h3>Chat API configuration</h3>
+        <p>{statusLabel("chat")}</p>
+        <button type="button" onClick={() => save({ chatEnabled: !data.settings.chatEnabled })}>
+          Chat: {data.settings.chatEnabled ? "enabled" : "disabled"}
+        </button>
         <label>
-          Chat provider
+          Chat base URL
           <input
-            defaultValue={data.settings.chatProvider}
-            onBlur={(event) => save({ chatProvider: event.target.value })}
-          />
-        </label>
-        <label>
-          Image provider
-          <input
-            defaultValue={data.settings.imageProvider}
-            onBlur={(event) => save({ imageProvider: event.target.value })}
-          />
-        </label>
-        <label>
-          Video provider
-          <input
-            defaultValue={data.settings.videoProvider}
-            onBlur={(event) => save({ videoProvider: event.target.value })}
+            defaultValue={data.settings.chatBaseUrl}
+            placeholder="https://api.openai.com/v1"
+            onBlur={(event) => save({ chatBaseUrl: event.target.value })}
           />
         </label>
         <label>
@@ -150,6 +194,106 @@ export function NikoAdmin() {
             onBlur={(event) => save({ chatModel: event.target.value })}
           />
         </label>
+        <label>
+          Chat API key {data.keys.chatSaved ? "(saved)" : "(optional)"}
+          <input
+            type="password"
+            autoComplete="off"
+            value={chatApiKey}
+            onChange={(event) => setChatApiKey(event.target.value)}
+            placeholder={data.keys.chatSaved ? "Saved on server" : "Paste a chat API key"}
+          />
+        </label>
+        <button type="button" onClick={() => save({ chatApiKey })} disabled={!chatApiKey.trim()}>
+          Save chat key
+        </button>
+        <button type="button" onClick={() => save({ clearChatApiKey: true })}>
+          Clear chat key
+        </button>
+        <button type="button" onClick={() => testConnection("chat")} disabled={testing === "chat"}>
+          {testing === "chat" ? "Testing chat…" : "Test Connection"}
+        </button>
+
+        <h3>Image API configuration</h3>
+        <p>{statusLabel("image")}</p>
+        <button type="button" onClick={() => save({ imageEnabled: !data.settings.imageEnabled })}>
+          Image tools: {data.settings.imageEnabled ? "enabled" : "disabled"}
+        </button>
+        <label>
+          Image base URL
+          <input
+            defaultValue={data.settings.imageBaseUrl}
+            placeholder="https://api.openai.com/v1"
+            onBlur={(event) => save({ imageBaseUrl: event.target.value })}
+          />
+        </label>
+        <label>
+          Image model
+          <input
+            defaultValue={data.settings.imageModel}
+            onBlur={(event) => save({ imageModel: event.target.value })}
+          />
+        </label>
+        <label>
+          Image API key {data.keys.imageSaved ? "(saved)" : "(optional)"}
+          <input
+            type="password"
+            autoComplete="off"
+            value={imageApiKey}
+            onChange={(event) => setImageApiKey(event.target.value)}
+            placeholder={data.keys.imageSaved ? "Saved on server" : "Paste an image API key"}
+          />
+        </label>
+        <button type="button" onClick={() => save({ imageApiKey })} disabled={!imageApiKey.trim()}>
+          Save image key
+        </button>
+        <button type="button" onClick={() => save({ clearImageApiKey: true })}>
+          Clear image key
+        </button>
+        <button type="button" onClick={() => testConnection("image")} disabled={testing === "image"}>
+          {testing === "image" ? "Testing image…" : "Test Connection"}
+        </button>
+
+        <h3>Video API configuration</h3>
+        <p>{statusLabel("video")}</p>
+        <button type="button" onClick={() => save({ videoEnabled: !data.settings.videoEnabled })}>
+          Video tools: {data.settings.videoEnabled ? "enabled" : "disabled"}
+        </button>
+        <label>
+          Video base URL
+          <input
+            defaultValue={data.settings.videoBaseUrl}
+            placeholder="https://api.example.com/v1"
+            onBlur={(event) => save({ videoBaseUrl: event.target.value })}
+          />
+        </label>
+        <label>
+          Video model
+          <input
+            defaultValue={data.settings.videoModel}
+            onBlur={(event) => save({ videoModel: event.target.value })}
+          />
+        </label>
+        <label>
+          Video API key {data.keys.videoSaved ? "(saved)" : "(optional)"}
+          <input
+            type="password"
+            autoComplete="off"
+            value={videoApiKey}
+            onChange={(event) => setVideoApiKey(event.target.value)}
+            placeholder={data.keys.videoSaved ? "Saved on server" : "Paste a video API key"}
+          />
+        </label>
+        <button type="button" onClick={() => save({ videoApiKey })} disabled={!videoApiKey.trim()}>
+          Save video key
+        </button>
+        <button type="button" onClick={() => save({ clearVideoApiKey: true })}>
+          Clear video key
+        </button>
+        <button type="button" onClick={() => testConnection("video")} disabled={testing === "video"}>
+          {testing === "video" ? "Testing video…" : "Test Connection"}
+        </button>
+
         <label>
           System instructions
           <textarea
