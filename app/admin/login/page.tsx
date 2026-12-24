@@ -49,7 +49,7 @@ function LoginForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: String(form.get("email") || ""),
+          email: String(form.get("email") || "").trim().toLowerCase(),
           password: String(form.get("password") || ""),
           totpCode: String(form.get("totpCode") || "") || undefined,
           csrfToken: token,

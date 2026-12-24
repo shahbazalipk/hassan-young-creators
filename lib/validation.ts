@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const loginSchema = z.object({
-  email: z.string().email().max(200),
+  email: z.string().trim().toLowerCase().email().max(200),
   password: z.string().min(8).max(200),
   totpCode: z
     .union([z.literal(""), z.string().regex(/^\d{6}$/), z.undefined()])

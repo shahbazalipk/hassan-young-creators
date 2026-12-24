@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Invalid security token. Please refresh and try again.", 403);
   }
 
-  const email = parsed.data.email.toLowerCase();
+  const email = parsed.data.email.trim().toLowerCase();
   const appUser = await prisma.appUser.findUnique({
     where: { email },
     include: { adminProfile: true },
