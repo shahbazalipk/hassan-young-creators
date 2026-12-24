@@ -6,6 +6,8 @@ import { IdeaGenerator } from "@/components/public/IdeaGenerator";
 import { ChallengeCard } from "@/components/public/ChallengeCard";
 import { VisitorMessaging } from "@/components/public/VisitorMessaging";
 import { SharedAuthNav } from "@/components/public/SharedAuthNav";
+import { FunQuiz } from "@/components/public/FunQuiz";
+import { FunQuizBadge } from "@/components/public/FunQuizBadge";
 
 type PublicData = Awaited<ReturnType<typeof import("@/lib/data").getPublicSiteData>>;
 
@@ -136,6 +138,11 @@ export function PublicSite({
               </a>
             </li>
             <li>
+              <a href="/#fun-quiz" data-cursor="link">
+                Fun Quiz
+              </a>
+            </li>
+            <li>
               <a href="#young-creators" data-cursor="link">
                 Creators Club
               </a>
@@ -210,6 +217,12 @@ export function PublicSite({
                 {profile?.safetyReminder}
               </p>
             </div>
+          </div>
+        </section>
+
+        <section className="section fun-quiz-teaser" id="fun-quiz-badge">
+          <div className="container">
+            <FunQuizBadge />
           </div>
         </section>
 
@@ -451,6 +464,19 @@ export function PublicSite({
                 </article>
               ))}
             </div>
+          </div>
+        </section>
+
+        <section className="section fun-quiz-section" id="fun-quiz">
+          <div className="container">
+            <header className="section-header reveal">
+              <p className="eyebrow">Play and learn</p>
+              <h2>Fun Quiz</h2>
+              <p className="section-lead">
+                Take a fun quiz and discover how well you know Hassan.
+              </p>
+            </header>
+            <FunQuiz />
           </div>
         </section>
 
