@@ -143,6 +143,11 @@ export function PublicSite({
               </a>
             </li>
             <li>
+              <a href="/niko-ai" data-cursor="link">
+                Niko AI
+              </a>
+            </li>
+            <li>
               <a href="#young-creators" data-cursor="link">
                 Creators Club
               </a>
@@ -223,6 +228,22 @@ export function PublicSite({
         <section className="section fun-quiz-teaser" id="fun-quiz-badge">
           <div className="container">
             <FunQuizBadge />
+          </div>
+        </section>
+
+        <section className="section niko-ai-teaser" id="niko-ai">
+          <div className="container">
+            <a className="glass-card niko-ai-card reveal" href="/niko-ai" data-cursor="link">
+              <span className="niko-ai-card-icon" aria-hidden="true">
+                ✦
+              </span>
+              <span className="niko-ai-card-copy">
+                <span className="eyebrow">New creative studio</span>
+                <strong>Niko AI</strong>
+                <span>Chat, create images, edit videos, and bring your ideas to life.</span>
+              </span>
+              <span className="btn btn-primary">Open Niko AI</span>
+            </a>
           </div>
         </section>
 

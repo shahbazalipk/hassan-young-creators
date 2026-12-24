@@ -17,9 +17,32 @@ function rewriteIntegratedApp(request: NextRequest) {
   return null;
 }
 
+function rewriteNikoHost(request: NextRequest) {
+  const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+  const isNikoHost = host === "ai.hassaan.meetshahbaz.pk" || host === "ai.localhost";
+  if (!isNikoHost) return null;
+
+  const { pathname } = request.nextUrl;
+  if (
+    pathname.startsWith("/api") ||
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/uploads") ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/niko-ai")
+  ) {
+    return null;
+  }
+
+  const destination = pathname === "/" ? "/niko-ai" : `/niko-ai${pathname}`;
+  return NextResponse.rewrite(new URL(destination, request.url));
+}
+
 export async function middleware(request: NextRequest) {
   const integrated = rewriteIntegratedApp(request);
   if (integrated) return integrated;
+
+  const nikoHost = rewriteNikoHost(request);
+  if (nikoHost) return nikoHost;
 
   const { pathname } = request.nextUrl;
 
@@ -100,13 +123,17 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
     "/admin/:path*",
     "/api/admin/:path*",
+    "/niko-ai",
+    "/niko-ai/:path*",
     "/kidmind-ai",
     "/kidmind-ai/",
     "/kidmind-ai/admin",
     "/kidmind-ai/admin.html",
     "/flash-cards",
     "/flash-cards/",
+    "/((?!_next/static|_next/image|favicon.ico|uploads/).*)",
   ],
 };

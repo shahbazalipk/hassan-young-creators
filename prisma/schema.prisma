@@ -531,3 +531,119 @@ model QuestionHistory {
   @@unique([app, playerKey, questionId])
   @@index([app, playerKey, seenAt])
 }
+
+/// Anonymous or signed-in Niko AI workspace. Cookie holds the workspace id.
+model NikoWorkspace {
+  id        String   @id
+  userId    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  chats     NikoChat[]
+  projects  NikoProject[]
+  assets    NikoAsset[]
+  jobs      NikoJob[]
+  usage     NikoUsage[]
+
+  @@index([userId])
+}
+
+model NikoProject {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  createdAt   DateTime @default(now())
+  workspace   NikoWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  chats       NikoChat[]
+  assets      NikoAsset[]
+
+  @@index([workspaceId])
+}
+
+model NikoChat {
+  id          String   @id @default(cuid())
+  workspaceId String
+  projectId   String?
+  title       String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  workspace   NikoWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project     NikoProject?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  messages    NikoMessage[]
+
+  @@index([workspaceId, updatedAt])
+}
+
+model NikoMessage {
+  id          String   @id @default(cuid())
+  chatId      String
+  role        String
+  content     String
+  attachments String   @default("[]")
+  createdAt   DateTime @default(now())
+  chat        NikoChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([chatId, createdAt])
+}
+
+model NikoAsset {
+  id          String   @id @default(cuid())
+  workspaceId String
+  chatId      String?
+  projectId   String?
+  kind        String
+  filename    String
+  mimeType    String
+  storageKey  String
+  sizeBytes   Int
+  width       Int?
+  height      Int?
+  durationMs  Int?
+  shareToken  String?  @unique
+  createdAt   DateTime @default(now())
+  workspace   NikoWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project     NikoProject?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, kind, createdAt])
+}
+
+model NikoJob {
+  id          String   @id @default(cuid())
+  workspaceId String
+  type        String
+  status      String
+  progress    Int      @default(0)
+  inputJson   String
+  outputJson  String?
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  workspace   NikoWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+/// Server-side Niko AI settings. API keys are never stored here.
+model NikoSetting {
+  id                   String  @id @default("default")
+  unlimitedMode        Boolean @default(false)
+  chatProvider         String  @default("openai-compatible")
+  imageProvider        String  @default("openai-compatible")
+  videoProvider        String  @default("generic-http")
+  chatModel            String  @default("")
+  imageModel           String  @default("")
+  videoModel           String  @default("")
+  guestDailyChatLimit  Int     @default(40)
+  guestDailyImageLimit Int     @default(8)
+  guestDailyVideoLimit Int     @default(3)
+}
+
+model NikoUsage {
+  id          String @id @default(cuid())
+  workspaceId String
+  day         String
+  kind        String
+  count       Int    @default(0)
+  workspace   NikoWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, day, kind])
+}

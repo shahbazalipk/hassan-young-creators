@@ -56,6 +56,8 @@ Check only:
 | Public URL | `https://hassaan.meetshahbaz.pk/` |
 | KidMind AI | `https://hassaan.meetshahbaz.pk/kidmind-ai` |
 | Flash Cards | `https://hassaan.meetshahbaz.pk/flash-cards` |
+| Niko AI | `https://hassaan.meetshahbaz.pk/niko-ai` |
+| Niko AI subdomain | `https://ai.hassaan.meetshahbaz.pk` |
 | GitHub | `https://github.com/shahbazalipk/hassan-young-creators` |
 | SSH host | `glimzo` |
 | Server app dir | `~/hassan-portfolio` |
@@ -63,6 +65,8 @@ Check only:
 | Deploy script | `scripts/deploy-glimzo.sh` |
 | Apache HTTP config | `deploy/apache-hassaan.meetshahbaz.pk.conf` |
 | Apache SSL config | `deploy/apache-hassaan.meetshahbaz.pk-le-ssl.conf` |
+| Niko AI Apache HTTP | `deploy/apache-ai.hassaan.meetshahbaz.pk.conf` |
+| Niko AI Apache SSL | `deploy/apache-ai.hassaan.meetshahbaz.pk-le-ssl.conf` |
 | Admin Visitors | `https://hassaan.meetshahbaz.pk/admin/visitors` |
 | Admin Quiz Insights | `https://hassaan.meetshahbaz.pk/admin/quiz-insights` |
 

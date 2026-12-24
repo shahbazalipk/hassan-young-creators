@@ -50,9 +50,17 @@ jobs:
           if [ -f deploy/apache-hassaan.meetshahbaz.pk-le-ssl.conf ]; then
             sudo cp deploy/apache-hassaan.meetshahbaz.pk-le-ssl.conf /etc/apache2/sites-available/hassaan.meetshahbaz.pk-le-ssl.conf
           fi
+          if [ -f deploy/apache-ai.hassaan.meetshahbaz.pk.conf ]; then
+            sudo cp deploy/apache-ai.hassaan.meetshahbaz.pk.conf /etc/apache2/sites-available/ai.hassaan.meetshahbaz.pk.conf
+          fi
           sudo a2enmod proxy proxy_http headers rewrite ssl >/dev/null
           sudo a2ensite hassaan.meetshahbaz.pk.conf >/dev/null || true
           sudo a2ensite hassaan.meetshahbaz.pk-le-ssl.conf >/dev/null || true
+          sudo a2ensite ai.hassaan.meetshahbaz.pk.conf >/dev/null || true
+          if [ -f /etc/letsencrypt/live/ai.hassaan.meetshahbaz.pk/fullchain.pem ] && [ -f deploy/apache-ai.hassaan.meetshahbaz.pk-le-ssl.conf ]; then
+            sudo cp deploy/apache-ai.hassaan.meetshahbaz.pk-le-ssl.conf /etc/apache2/sites-available/ai.hassaan.meetshahbaz.pk-le-ssl.conf
+            sudo a2ensite ai.hassaan.meetshahbaz.pk-le-ssl.conf >/dev/null || true
+          fi
           sudo apache2ctl configtest
           sudo systemctl reload apache2
           docker compose up -d --build

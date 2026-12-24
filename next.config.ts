@@ -17,6 +17,7 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com",
+      "media-src 'self' blob:",
       "connect-src 'self' https://accounts.google.com",
       "frame-src https://accounts.google.com",
       "frame-ancestors 'none'",
@@ -45,6 +46,18 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/fun-quiz",
+        headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
+      },
+      {
+        source: "/niko-ai",
+        headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
+      },
+      {
+        source: "/niko-ai/:path*",
+        headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
+      },
+      {
+        source: "/api/niko/:path*",
         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
       },
       {

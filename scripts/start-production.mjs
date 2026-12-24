@@ -7,6 +7,7 @@ const dbFile = process.env.DATABASE_URL?.replace(/^file:/, "") || path.join(data
 
 fs.mkdirSync(path.dirname(dbFile), { recursive: true });
 fs.mkdirSync(path.join(process.cwd(), "public", "uploads"), { recursive: true });
+fs.mkdirSync(path.join(dataDir, "niko-ai"), { recursive: true });
 
 function run(command, args) {
   const result = spawnSync(command, args, {
