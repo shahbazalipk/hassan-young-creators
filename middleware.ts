@@ -75,6 +75,31 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  const isNicoAdminPath = pathname === "/nico-ai/admin" || pathname.startsWith("/nico-ai/admin/");
+  if (isNicoAdminPath) {
+    const response = NextResponse.next();
+    const password = process.env.SESSION_SECRET;
+    if (!password || password.length < 32) {
+      return NextResponse.redirect(new URL("/nico-ai", request.url));
+    }
+    const session = await getIronSession<AuthSessionData>(request, response, {
+      cookieName: AUTH_COOKIE_NAME,
+      password,
+      cookieOptions: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+      },
+    });
+    const loggedIn = Boolean(session.isLoggedIn && session.userId && !session.pending2FA);
+    if (!loggedIn) {
+      return NextResponse.redirect(new URL("/nico-ai", request.url));
+    }
+    // Role is re-checked from the database on the page and admin APIs.
+    return response;
+  }
+
   if (!pathname.startsWith("/admin")) {
     return NextResponse.next();
   }

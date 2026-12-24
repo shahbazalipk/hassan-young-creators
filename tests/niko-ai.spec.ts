@@ -13,6 +13,10 @@ test("Nico AI opens directly to chat and keeps admin protected", async ({ page }
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("Nico AI chat is not connected yet")).toBeVisible();
 
+  await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+
   await page.goto("/nico-ai/admin");
-  await expect(page).toHaveURL(/\/admin\/login/);
+  await expect(page).toHaveURL(/\/nico-ai\/?$/);
+  await expect(page.getByRole("heading", { name: "Hi, I’m Nico AI. How can I help you today?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
 });

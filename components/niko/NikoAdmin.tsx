@@ -41,14 +41,32 @@ export function NikoAdmin() {
   async function load() {
     const boot = await fetch("/api/niko/bootstrap", { cache: "no-store" }).then((res) => res.json());
     setCsrf(boot.csrfToken || "");
-    const res = await fetch("/api/niko/admin", { cache: "no-store" });
+    const res = await fetch("/api/niko/admin", { cache: "no-store", credentials: "same-origin" });
     const json = await res.json();
+    if (res.status === 403 || res.status === 401) {
+      window.location.replace("/nico-ai");
+      return;
+    }
     if (!res.ok || json.ok === false) throw new Error(json.error || "Admin access required.");
     setData(json);
   }
 
   useEffect(() => {
     load().catch((err) => setError(err.message));
+    const recheck = () => {
+      fetch("/api/user/auth", { cache: "no-store", credentials: "same-origin" })
+        .then((res) => res.json())
+        .then((auth) => {
+          if (!auth?.user?.isAdmin) window.location.replace("/nico-ai");
+        })
+        .catch(() => window.location.replace("/nico-ai"));
+    };
+    const timer = window.setInterval(recheck, 8000);
+    window.addEventListener("focus", recheck);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", recheck);
+    };
   }, []);
 
   async function save(patch: Record<string, unknown>) {
@@ -72,7 +90,7 @@ export function NikoAdmin() {
       <main className="niko-admin">
         <h1>Nico AI Admin</h1>
         <p>{error}</p>
-        <a href="/admin/login?next=/nico-ai/admin">Admin login</a>
+        <a href="/nico-ai">Back to Nico AI</a>
       </main>
     );
   }

@@ -91,6 +91,14 @@ export async function requireAdmin(): Promise<{
   if (!appUser || appUser.role !== AppUserRole.ADMIN) {
     return null;
   }
+  // Logout-all / password reset bumps sessionVersion. Stale cookies must lose admin access.
+  if (
+    typeof session.sessionVersion === "number" &&
+    session.sessionVersion !== appUser.sessionVersion
+  ) {
+    session.destroy();
+    return null;
+  }
 
   let adminProfile = appUser.adminProfile;
   if (!adminProfile) {

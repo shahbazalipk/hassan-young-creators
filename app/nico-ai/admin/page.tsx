@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function NicoAdminPage() {
   const auth = await requireAdmin();
   if (!auth) {
-    redirect("/admin/login?next=/nico-ai/admin");
+    redirect("/nico-ai");
   }
   return <NikoAdmin />;
 }

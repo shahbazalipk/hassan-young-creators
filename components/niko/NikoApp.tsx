@@ -79,7 +79,7 @@ export function NikoApp() {
     setCsrf(data.csrfToken);
     setChats(data.chats || []);
     setAssets(data.assets || []);
-    setIsAdmin(Boolean(data.isAdmin));
+    setIsAdmin(data.isAdmin === true);
     setSetupMessage(data.providers?.chat?.configured ? "" : data.providers?.chat?.setupMessage || "");
     setFeatures(data.features || { voiceEnabled: true, uploadsEnabled: true, ttsEnabled: true });
     setCustomInstructions(data.preferences?.customInstructions || "");
@@ -88,6 +88,18 @@ export function NikoApp() {
 
   useEffect(() => {
     bootstrap().catch((err) => setError(err.message));
+    const recheck = () => {
+      fetch("/api/niko/bootstrap", { cache: "no-store", credentials: "same-origin" })
+        .then((res) => res.json())
+        .then((data) => setIsAdmin(data?.isAdmin === true))
+        .catch(() => setIsAdmin(false));
+    };
+    window.addEventListener("focus", recheck);
+    const timer = window.setInterval(recheck, 8000);
+    return () => {
+      window.removeEventListener("focus", recheck);
+      window.clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {

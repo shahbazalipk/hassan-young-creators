@@ -141,6 +141,7 @@ export async function POST(request: NextRequest) {
   session.name = appUser.displayName;
   session.isLoggedIn = true;
   session.pending2FA = false;
+  session.sessionVersion = appUser.sessionVersion ?? 0;
   session.csrfToken = createCsrfToken();
   await session.save();
 
@@ -151,6 +152,15 @@ export async function POST(request: NextRequest) {
 export async function DELETE() {
   const session = await getSession();
   const adminId = session.adminId;
+  const userId = session.userId;
+  if (userId) {
+    await prisma.appUser
+      .update({
+        where: { id: userId },
+        data: { sessionVersion: { increment: 1 } },
+      })
+      .catch(() => null);
+  }
   session.destroy();
   if (adminId) await logActivity("LOGOUT", "Parent/guardian signed out", adminId);
   return jsonOk({ message: "Signed out." });
