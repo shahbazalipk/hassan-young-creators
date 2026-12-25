@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 async function completeChallengeFlow(page: import("@playwright/test").Page) {
   await page.goto("/#young-creators");
-  const welcome = page.getByRole("button", { name: "Enter FunLab" });
+  const welcome = page.getByRole("button", { name: "Enter the website" });
   if (await welcome.isVisible().catch(() => false)) {
     await welcome.click();
   }

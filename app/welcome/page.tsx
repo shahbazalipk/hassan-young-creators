@@ -46,8 +46,8 @@ function WelcomeInner() {
   return (
     <div className="hassan-welcome-page">
       <div className="hassan-welcome-card">
-        <p className="hassan-welcome-kicker">Hassaan FunLab</p>
-        <h1 className="hassan-welcome-title">Welcome to Hassaan FunLab</h1>
+        <p className="hassan-welcome-kicker">Hassaan</p>
+        <h1 className="hassan-welcome-title">Welcome to Hassaan’s website</h1>
         {ready && name ? (
           <p className="hassan-welcome-subtitle">
             Hi <strong>{name}</strong> — thanks for joining. Explore, learn, and create with me!
@@ -70,7 +70,7 @@ function WelcomeInner() {
           />
         </div>
 
-        <p className="hassan-welcome-caption">Hassaan FunLab · Play. Learn. Create. Explore.</p>
+        <p className="hassan-welcome-caption">Hassaan · Young Web Creator</p>
 
         <button type="button" className="hassan-welcome-btn" onClick={continueToSite}>
           Enter the website

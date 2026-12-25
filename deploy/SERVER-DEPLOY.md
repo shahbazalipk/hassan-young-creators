@@ -56,9 +56,7 @@ Check only:
 | Public URL | `https://hassaan.meetshahbaz.pk/` |
 | KidMind AI | `https://hassaan.meetshahbaz.pk/kidmind-ai` |
 | Flash Cards | `https://hassaan.meetshahbaz.pk/flash-cards` |
-| Nico AI | `https://hassaan.meetshahbaz.pk/nico-ai` |
-| Niko AI redirect | `https://hassaan.meetshahbaz.pk/niko-ai` |
-| Nico AI subdomain | `https://ai.hassaan.meetshahbaz.pk` |
+| Removed apps | `/nico-ai`, `/niko-ai`, `/neko-ai`, and `/fun-quiz` now return to the homepage |
 | GitHub | `https://github.com/shahbazalipk/hassan-young-creators` |
 | SSH host | `glimzo` |
 | Server app dir | `~/hassan-portfolio` |
@@ -66,8 +64,7 @@ Check only:
 | Deploy script | `scripts/deploy-glimzo.sh` |
 | Apache HTTP config | `deploy/apache-hassaan.meetshahbaz.pk.conf` |
 | Apache SSL config | `deploy/apache-hassaan.meetshahbaz.pk-le-ssl.conf` |
-| Niko AI Apache HTTP | `deploy/apache-ai.hassaan.meetshahbaz.pk.conf` |
-| Niko AI Apache SSL | `deploy/apache-ai.hassaan.meetshahbaz.pk-le-ssl.conf` |
+| Former AI host redirect | `deploy/apache-ai.hassaan.meetshahbaz.pk.conf` redirects to the main website |
 | Admin Visitors | `https://hassaan.meetshahbaz.pk/admin/visitors` |
 | Admin Quiz Insights | `https://hassaan.meetshahbaz.pk/admin/quiz-insights` |
 

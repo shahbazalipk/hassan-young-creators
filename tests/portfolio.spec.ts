@@ -5,15 +5,12 @@ test.describe("Hassan young creators platform", () => {
   test("public homepage loads key sections", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    const welcome = page.getByRole("button", { name: "Enter FunLab" });
-    if (await welcome.isVisible().catch(() => false)) {
-      await welcome.click();
-    }
-    await expect(page).toHaveTitle(/Hassaan FunLab/i);
-    await expect(page.getByRole("link", { name: "Hassaan FunLab" })).toBeVisible();
-    await expect(page.getByText("Play. Learn. Create. Explore.").first()).toBeVisible();
+    await expect(page).toHaveTitle(/Hassaan/i);
+    await expect(page.getByRole("link", { name: "Hassaan" }).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "About Me" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Young Creators Club" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Fun Facts" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Young Creators Club" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Nico AI" })).toHaveCount(0);
     await expect(
       page.getByRole("contentinfo").getByText("Contact managed by Hassaan’s parent/guardian.")
     ).toBeVisible();

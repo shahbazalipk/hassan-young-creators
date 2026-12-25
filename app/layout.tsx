@@ -60,11 +60,8 @@ export const metadata: Metadata = {
     images: ["/og-preview.jpg"],
   },
   icons: {
-    icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/brand/hassaan-funlab-logo.jpg", type: "image/jpeg" },
-    ],
-    apple: [{ url: "/brand/hassaan-funlab-logo.jpg" }],
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/favicon.svg" }],
   },
   verification: googleVerification ? { google: googleVerification } : undefined,
   robots: {
@@ -100,13 +97,13 @@ const structuredData = {
       "@type": "Organization",
       name: BRAND_NAME,
       url: BRAND_DOMAIN,
-      logo: `${BRAND_DOMAIN}/brand/hassaan-funlab-logo.jpg`,
+      logo: `${BRAND_DOMAIN}/favicon.svg`,
       slogan: BRAND_TAGLINE,
     },
     {
       "@type": "Person",
       name: BRAND_OWNER,
-      alternateName: ["Hassaan FunLab", "Hassan FunLab"],
+      alternateName: ["Hassaan", "Hassan"],
       url: BRAND_DOMAIN,
       description: BRAND_DESCRIPTION,
     },

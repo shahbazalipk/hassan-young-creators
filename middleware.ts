@@ -17,36 +17,30 @@ function rewriteIntegratedApp(request: NextRequest) {
   return null;
 }
 
-function rewriteNikoHost(request: NextRequest) {
-  const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
-  const isNikoHost = host === "ai.hassaan.meetshahbaz.pk" || host === "ai.localhost";
-  if (!isNikoHost) return null;
-
-  const { pathname } = request.nextUrl;
-  if (
-    pathname.startsWith("/api") ||
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/uploads") ||
-    pathname.startsWith("/admin") ||
-    pathname.startsWith("/niko-ai") ||
-    pathname.startsWith("/nico-ai") ||
-    pathname.startsWith("/neko-ai")
-  ) {
-    return null;
-  }
-
-  const destination = pathname === "/" ? "/nico-ai" : `/nico-ai${pathname}`;
-  return NextResponse.rewrite(new URL(destination, request.url));
-}
-
 export async function middleware(request: NextRequest) {
   const integrated = rewriteIntegratedApp(request);
   if (integrated) return integrated;
 
-  const nikoHost = rewriteNikoHost(request);
-  if (nikoHost) return nikoHost;
-
   const { pathname } = request.nextUrl;
+
+  if (
+    pathname === "/nico-ai" ||
+    pathname.startsWith("/nico-ai/") ||
+    pathname === "/niko-ai" ||
+    pathname.startsWith("/niko-ai/") ||
+    pathname === "/neko-ai" ||
+    pathname.startsWith("/neko-ai/") ||
+    pathname === "/fun-quiz" ||
+    pathname.startsWith("/fun-quiz/") ||
+    pathname.startsWith("/api/niko")
+  ) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+
+  const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+  if (host === "ai.hassaan.meetshahbaz.pk" || host === "ai.localhost") {
+    return NextResponse.redirect(new URL("https://hassaan.meetshahbaz.pk/", request.url));
+  }
 
   // Block direct access to static KidMind admin HTML — use portfolio /admin instead.
   if (pathname === "/kidmind-ai/admin.html" || pathname === "/kidmind-ai/admin") {
@@ -73,35 +67,6 @@ export async function middleware(request: NextRequest) {
     if (!loggedIn) {
       return NextResponse.json({ ok: false, error: "Access denied" }, { status: 403 });
     }
-    return response;
-  }
-
-  const isNicoAdminPath =
-    pathname === "/neko-ai/admin" ||
-    pathname.startsWith("/neko-ai/admin/") ||
-    pathname === "/nico-ai/admin" ||
-    pathname.startsWith("/nico-ai/admin/");
-  if (isNicoAdminPath) {
-    const response = NextResponse.next();
-    const password = process.env.SESSION_SECRET;
-    if (!password || password.length < 32) {
-      return NextResponse.redirect(new URL("/nico-ai", request.url));
-    }
-    const session = await getIronSession<AuthSessionData>(request, response, {
-      cookieName: AUTH_COOKIE_NAME,
-      password,
-      cookieOptions: {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-      },
-    });
-    const loggedIn = Boolean(session.isLoggedIn && session.userId && !session.pending2FA);
-    if (!loggedIn) {
-      return NextResponse.redirect(new URL("/nico-ai", request.url));
-    }
-    // Role is re-checked from the database on the page and admin APIs.
     return response;
   }
 
@@ -136,7 +101,6 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Middleware can only check session shape quickly; requireAdmin() re-checks DB role on pages/APIs.
   const loggedIn = Boolean(session.isLoggedIn && session.userId && !session.pending2FA);
 
   if (!loggedIn && !isPublicAdminPath) {
@@ -145,9 +109,6 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Cookie shape alone is not enough to treat the visitor as an admin.
-  // A stale session can look logged-in here while requireAdmin() rejects it,
-  // which previously bounced /admin and /admin/login in a redirect loop.
   return response;
 }
 
@@ -156,12 +117,6 @@ export const config = {
     "/",
     "/admin/:path*",
     "/api/admin/:path*",
-    "/niko-ai",
-    "/niko-ai/:path*",
-    "/nico-ai",
-    "/nico-ai/:path*",
-    "/neko-ai",
-    "/neko-ai/:path*",
     "/kidmind-ai",
     "/kidmind-ai/",
     "/kidmind-ai/admin",

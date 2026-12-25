@@ -13,7 +13,7 @@ export default async function AdminDashboardPage() {
         <div>
           <h2 className="text-3xl font-bold">Dashboard</h2>
           <p className="mt-1 text-slate-500">
-            A calm overview of Hassaan FunLab and child-safe community features.
+            A calm overview of Hassaan’s website.
           </p>
         </div>
 
