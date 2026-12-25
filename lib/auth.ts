@@ -33,6 +33,7 @@ function destroyInvalidSession(session: { destroy: () => void }) {
     session.destroy();
   } catch {
     // Next.js forbids cookie writes while a Server Component is rendering.
+    // The session is still rejected; API routes can clear the cookie later.
   }
 }
 

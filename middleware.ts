@@ -145,10 +145,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (loggedIn && pathname === "/admin/login") {
-    return NextResponse.redirect(new URL("/admin", request.url));
-  }
-
+  // Cookie shape alone is not enough to treat the visitor as an admin.
+  // A stale session can look logged-in here while requireAdmin() rejects it,
+  // which previously bounced /admin and /admin/login in a redirect loop.
   return response;
 }
 
