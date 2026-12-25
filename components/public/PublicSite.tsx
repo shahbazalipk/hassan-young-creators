@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { SiteInteractions } from "@/components/public/SiteInteractions";
 import { ChallengeCard } from "@/components/public/ChallengeCard";
 import { FunQuiz } from "@/components/public/FunQuiz";
-import { FunQuizBadge } from "@/components/public/FunQuizBadge";
 import { VisitorMessaging } from "@/components/public/VisitorMessaging";
 import { SharedAuthNav } from "@/components/public/SharedAuthNav";
 import { BRAND_NAME, BRAND_OWNER, BRAND_TAGLINE } from "@/lib/brand";
@@ -132,16 +131,6 @@ export function PublicSite({
               </a>
             </li>
             <li>
-              <a href="#fun-facts" data-cursor="link">
-                Fun Facts
-              </a>
-            </li>
-            <li>
-              <a href="/#fun-quiz" data-cursor="link">
-                Fun Quiz
-              </a>
-            </li>
-            <li>
               <a href="#challenges" data-cursor="link">
                 Challenges
               </a>
@@ -212,12 +201,6 @@ export function PublicSite({
                 {profile?.safetyReminder}
               </p>
             </div>
-          </div>
-        </section>
-
-        <section className="section fun-quiz-teaser" id="fun-quiz-badge">
-          <div className="container">
-            <FunQuizBadge />
           </div>
         </section>
 
