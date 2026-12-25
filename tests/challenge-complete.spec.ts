@@ -1,11 +1,15 @@
 import { test, expect } from "@playwright/test";
 
 async function completeChallengeFlow(page: import("@playwright/test").Page) {
-  await page.goto("/#young-creators");
+  await page.goto("/#challenges");
   const welcome = page.getByRole("button", { name: "Enter the website" });
   if (await welcome.isVisible().catch(() => false)) {
     await welcome.click();
   }
+
+  await expect(page.getByText("Set Challenges")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Set Challenges" })).toHaveCount(0);
+
   const card = page.locator(".weekly-challenge-card").first();
   await expect(card).toBeVisible();
   const title = await card.locator("h3").innerText();
@@ -14,12 +18,14 @@ async function completeChallengeFlow(page: import("@playwright/test").Page) {
   const modal = page.getByRole("dialog");
   await expect(modal).toBeVisible();
   await expect(modal.getByLabel("Nickname")).toBeVisible();
-  await expect(modal.getByLabel("What did you try?")).toBeVisible();
+  await expect(modal.getByLabel("What did you try?")).toHaveCount(1);
   await expect(modal.getByLabel("Why did you try it?")).toBeVisible();
   await expect(modal.getByRole("button", { name: "Submit Challenge" })).toBeVisible();
   await expect(modal.getByRole("button", { name: "Cancel" })).toBeVisible();
 
   await modal.getByLabel("Nickname").fill("Star Kid");
+  await expect(modal.getByLabel("What did you try?")).toHaveCount(1);
+  await expect(page.getByLabel("What did you try?")).toHaveCount(1);
   await modal.getByLabel("What did you try?").fill("I drew a paper rocket");
   await modal.getByLabel("Why did you try it?").fill("I wanted to practice drawing");
   await expect(modal.getByLabel("Nickname")).toHaveValue("Star Kid");

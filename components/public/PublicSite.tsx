@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SiteInteractions } from "@/components/public/SiteInteractions";
+import { ChallengeCard } from "@/components/public/ChallengeCard";
 import { VisitorMessaging } from "@/components/public/VisitorMessaging";
 import { SharedAuthNav } from "@/components/public/SharedAuthNav";
 import { BRAND_NAME, BRAND_OWNER, BRAND_TAGLINE } from "@/lib/brand";
@@ -131,6 +132,11 @@ export function PublicSite({
             <li>
               <a href="#fun-facts" data-cursor="link">
                 Fun Facts
+              </a>
+            </li>
+            <li>
+              <a href="#challenges" data-cursor="link">
+                Challenges
               </a>
             </li>
           </ul>
@@ -439,6 +445,26 @@ export function PublicSite({
                   {fact.text}
                 </article>
               ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="challenges">
+          <div className="container">
+            <header className="section-header reveal">
+              <p className="eyebrow">Try something new</p>
+              <h2>Weekly Creative Challenges</h2>
+            </header>
+            <div className="weekly-challenges">
+              <div className="projects-grid">
+                {data.challenges.length === 0 ? (
+                  <p className="section-lead reveal">New content will be added soon.</p>
+                ) : (
+                  data.challenges.map((challenge) => (
+                    <ChallengeCard key={challenge.id} challenge={challenge} csrfToken={csrfToken} />
+                  ))
+                )}
+              </div>
             </div>
           </div>
         </section>
