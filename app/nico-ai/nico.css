@@ -1,133 +1,263 @@
+:root {
+  --nico-bg: #f7f7f8;
+  --nico-panel: #ffffff;
+  --nico-sidebar: #f3f4f6;
+  --nico-text: #0d0d0d;
+  --nico-muted: #6b7280;
+  --nico-line: rgba(15, 23, 42, 0.08);
+  --nico-accent: #111827;
+  --nico-accent-text: #ffffff;
+  --nico-user: #f4f4f5;
+  --nico-danger: #b42318;
+  --nico-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --nico-radius: 24px;
+}
+
+.nico-shell[data-theme="dark"] {
+  --nico-bg: #212121;
+  --nico-panel: #2f2f2f;
+  --nico-sidebar: #171717;
+  --nico-text: #ececec;
+  --nico-muted: #b4b4b4;
+  --nico-line: rgba(255, 255, 255, 0.08);
+  --nico-accent: #ececec;
+  --nico-accent-text: #171717;
+  --nico-user: #303030;
+  --nico-danger: #fda29b;
+  --nico-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
 .nico-shell {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
-  grid-template-columns: 300px 1fr;
-  color: #17324d;
-  font-family: var(--font-body), "Nunito", sans-serif;
-  background:
-    radial-gradient(circle at top left, #dbeafe 0, transparent 30%),
-    linear-gradient(180deg, #f8fbff 0%, #eef6ff 100%);
+  grid-template-columns: 280px 1fr;
+  background: var(--nico-bg);
+  color: var(--nico-text);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+.nico-shell.collapsed {
+  grid-template-columns: 76px 1fr;
 }
 
 .nico-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
-  padding: 1rem;
-  background: rgba(255, 255, 255, 0.86);
-  border-right: 1px solid rgba(23, 50, 77, 0.08);
+  gap: 0.7rem;
+  padding: 0.85rem;
+  background: var(--nico-sidebar);
+  border-right: 1px solid var(--nico-line);
+  min-height: 100dvh;
 }
 
 .nico-brand,
 .nico-top,
-.nico-composer-actions,
+.nico-composer-bar,
 .nico-message-actions,
-.nico-history-actions,
-.nico-suggestions {
+.nico-library-toolbar,
+.nico-profile,
+.nico-attach-preview,
+.nico-plus-menu,
+.nico-chat-actions {
   display: flex;
-  gap: 0.5rem;
   align-items: center;
-  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.nico-brand {
+  justify-content: space-between;
+}
+
+.nico-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
 }
 
 .nico-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
+  background: linear-gradient(135deg, #111827, #4b5563);
   color: white;
   font-weight: 800;
-  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  flex: none;
+}
+
+.nico-shell[data-theme="dark"] .nico-mark {
+  background: linear-gradient(135deg, #f5f5f5, #9ca3af);
+  color: #111827;
+}
+
+.nico-logo strong,
+.nico-top h1,
+.nico-welcome h2,
+.nico-panel h2 {
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+
+.nico-logo small,
+.nico-muted,
+.nico-group h3,
+.nico-profile small {
+  color: var(--nico-muted);
+}
+
+.nico-btn,
+.nico-icon-btn,
+.nico-nav button,
+.nico-chat-item > button,
+.nico-plus-menu button,
+.nico-library-toolbar button,
+.nico-message-actions button,
+.nico-menu,
+.nico-scroll-bottom {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .nico-btn,
 .nico-nav button,
-.nico-history-item > button,
-.nico-history-actions button,
-.nico-message-actions button,
-.nico-suggestions button,
-.nico-menu,
-.nico-archive-toggle {
-  border: 0;
+.nico-plus-menu button,
+.nico-library-toolbar button {
   border-radius: 12px;
-  padding: 0.55rem 0.8rem;
-  background: #fff;
-  color: #17324d;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+}
+
+.nico-btn:hover,
+.nico-nav button:hover,
+.nico-chat-item > button:hover,
+.nico-plus-menu button:hover,
+.nico-icon-btn:hover {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.nico-shell[data-theme="dark"] .nico-btn:hover,
+.nico-shell[data-theme="dark"] .nico-nav button:hover,
+.nico-shell[data-theme="dark"] .nico-chat-item > button:hover,
+.nico-shell[data-theme="dark"] .nico-plus-menu button:hover,
+.nico-shell[data-theme="dark"] .nico-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .nico-btn-primary,
-.nico-nav button.active {
-  color: white;
-  background: #2563eb;
+.nico-send {
+  background: var(--nico-accent);
+  color: var(--nico-accent-text);
+  border-radius: 999px;
 }
 
-.nico-search,
-.nico-panel label {
+.nico-icon-btn,
+.nico-send,
+.nico-menu,
+.nico-scroll-bottom {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
   display: grid;
-  gap: 0.3rem;
-  font-weight: 800;
+  place-items: center;
+  flex: none;
 }
 
 .nico-search input,
 .nico-panel input,
 .nico-panel textarea,
-.nico-composer textarea {
+.nico-panel select,
+.nico-rename input {
   width: 100%;
-  border: 1px solid rgba(23, 50, 77, 0.12);
-  border-radius: 14px;
-  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--nico-line);
+  border-radius: 12px;
+  padding: 0.65rem 0.75rem;
   font: inherit;
-  background: white;
-  color: #17324d;
+  background: var(--nico-panel);
+  color: var(--nico-text);
 }
 
 .nico-nav,
-.nico-history {
+.nico-history,
+.nico-group {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.25rem;
 }
 
 .nico-history {
   overflow: auto;
   flex: 1;
+  min-height: 0;
 }
 
-.nico-history-item {
+.nico-group h3 {
+  margin: 0.55rem 0.4rem 0.15rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.nico-chat-item {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.2rem;
 }
 
-.nico-history-item > button {
+.nico-chat-item > button {
+  width: 100%;
+  border-radius: 12px;
+  padding: 0.55rem 0.7rem;
   text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.nico-history-actions button {
-  font-size: 0.78rem;
-  padding: 0.3rem 0.5rem;
+.nico-chat-item.active > button {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.nico-chat-actions {
+  display: none;
+  flex-wrap: wrap;
+  padding: 0 0.35rem 0.35rem;
+}
+
+.nico-chat-item:hover .nico-chat-actions,
+.nico-chat-item.active .nico-chat-actions,
+.nico-chat-item:focus-within .nico-chat-actions {
+  display: flex;
+}
+
+.nico-chat-actions button {
+  font-size: 0.72rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: 8px;
+  background: var(--nico-panel);
+}
+
+.nico-profile {
+  margin-top: auto;
+  padding: 0.55rem;
+  border-radius: 16px;
+  background: var(--nico-panel);
 }
 
 .nico-main {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 1rem;
-}
-
-.nico-top h1,
-.nico-welcome h2,
-.nico-panel h2 {
-  margin: 0;
-  font-family: var(--font-display), "Outfit", sans-serif;
+  min-height: 100dvh;
 }
 
 .nico-top {
   justify-content: space-between;
-  margin-bottom: 0.8rem;
+  padding: 0.8rem 1rem;
 }
 
 .nico-menu {
@@ -135,62 +265,244 @@
 }
 
 .nico-banner,
-.nico-setup,
-.nico-welcome,
-.nico-panel,
-.nico-card,
-.nico-composer {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(23, 50, 77, 0.08);
-  border-radius: 20px;
-  padding: 0.9rem 1rem;
+.nico-setup {
+  margin: 0 1rem 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 14px;
+  background: var(--nico-panel);
+  border: 1px solid var(--nico-line);
 }
 
 .nico-error {
-  color: #9b1c4a;
+  color: var(--nico-danger);
 }
 
-.nico-chat {
+.nico-chat,
+.nico-panel {
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 6rem);
+  flex: 1;
+  min-height: 0;
 }
 
 .nico-welcome {
-  margin: auto 0 1rem;
+  margin: auto;
   text-align: center;
+  padding: 2rem 1rem 8rem;
 }
 
 .nico-welcome h2 {
-  font-size: clamp(1.6rem, 4vw, 2.6rem);
-}
-
-.nico-suggestions {
-  justify-content: center;
-  margin-top: 1rem;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 600;
 }
 
 .nico-thread {
-  display: grid;
-  gap: 0.8rem;
-  overflow: auto;
   flex: 1;
-  padding-bottom: 1rem;
+  overflow: auto;
+  padding: 0.5rem 1rem 9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
 }
 
 .nico-bubble {
-  max-width: min(760px, 100%);
-  padding: 0.9rem 1rem;
-  border-radius: 18px;
+  width: min(780px, 100%);
+  margin: 0 auto;
 }
 
-.nico-bubble.user {
+.nico-bubble.user .nico-bubble-body {
   margin-left: auto;
-  background: #dbeafe;
+  width: fit-content;
+  max-width: min(680px, 100%);
+  background: var(--nico-user);
+  border-radius: 22px;
+  padding: 0.85rem 1rem;
 }
 
-.nico-bubble.assistant {
-  background: white;
+.nico-bubble.assistant .nico-bubble-body {
+  padding: 0.2rem 0;
+}
+
+.nico-message-actions {
+  margin-top: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.nico-message-actions button {
+  color: var(--nico-muted);
+  font-size: 0.82rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: 8px;
+}
+
+.nico-thumbs,
+.nico-attach-preview,
+.nico-library-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.nico-thumb,
+.nico-library-card {
+  position: relative;
+  width: 92px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--nico-panel);
+  border: 1px solid var(--nico-line);
+}
+
+.nico-thumb img,
+.nico-thumb video,
+.nico-library-card img,
+.nico-library-card video,
+.nico-preview-media img,
+.nico-preview-media video {
+  width: 100%;
+  display: block;
+}
+
+.nico-thumb button,
+.nico-attach-preview button.nico-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  cursor: pointer;
+}
+
+.nico-composer-wrap {
+  position: sticky;
+  bottom: 0;
+  padding: 0.6rem 1rem 1rem;
+  background: linear-gradient(180deg, transparent, var(--nico-bg) 28%);
+}
+
+.nico-composer {
+  width: min(780px, 100%);
+  margin: 0 auto;
+  background: var(--nico-panel);
+  border: 1px solid var(--nico-line);
+  border-radius: var(--nico-radius);
+  box-shadow: var(--nico-shadow);
+  padding: 0.7rem;
+  position: relative;
+}
+
+.nico-composer textarea {
+  width: 100%;
+  border: 0;
+  resize: none;
+  outline: none;
+  background: transparent;
+  color: var(--nico-text);
+  font: inherit;
+  min-height: 28px;
+  max-height: 200px;
+  padding: 0.35rem 0.2rem;
+}
+
+.nico-composer-bar {
+  justify-content: space-between;
+}
+
+.nico-composer-left,
+.nico-composer-right {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.nico-plus-menu {
+  position: absolute;
+  left: 0.7rem;
+  bottom: calc(100% + 0.45rem);
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 220px;
+  padding: 0.4rem;
+  border-radius: 16px;
+  background: var(--nico-panel);
+  border: 1px solid var(--nico-line);
+  box-shadow: var(--nico-shadow);
+  z-index: 8;
+}
+
+.nico-scroll-bottom {
+  position: absolute;
+  right: 1.2rem;
+  bottom: 7.2rem;
+  background: var(--nico-panel);
+  border: 1px solid var(--nico-line);
+  box-shadow: var(--nico-shadow);
+}
+
+.nico-panel {
+  padding: 0 1rem 1.2rem;
+  overflow: auto;
+}
+
+.nico-library-toolbar {
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+}
+
+.nico-library-toolbar button.active {
+  background: var(--nico-accent);
+  color: var(--nico-accent-text);
+}
+
+.nico-library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.nico-library-card {
+  width: auto;
+  padding: 0.55rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.nico-library-card .nico-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.nico-library-card .nico-card-actions button,
+.nico-library-card .nico-card-actions a {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.4rem;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.06);
+  color: inherit;
+  text-decoration: none;
+}
+
+.nico-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  display: grid;
+  place-items: center;
+  z-index: 40;
+  padding: 1rem;
+}
+
+.nico-preview-media {
+  width: min(960px, 100%);
+  max-height: 90dvh;
+  overflow: auto;
+  background: var(--nico-panel);
+  border-radius: 18px;
+  padding: 0.8rem;
 }
 
 .nico-markdown pre {
@@ -212,69 +524,31 @@
 
 .nico-markdown th,
 .nico-markdown td {
-  border: 1px solid rgba(23, 50, 77, 0.12);
+  border: 1px solid var(--nico-line);
   padding: 0.4rem 0.5rem;
 }
 
-.nico-composer {
-  display: grid;
-  gap: 0.6rem;
+.nico-drop {
+  outline: 2px dashed var(--nico-muted);
+  outline-offset: -8px;
 }
 
-.nico-library {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 0.8rem;
-}
-
-.nico-card img,
-.nico-card video,
-.nico-panel img,
-.nico-panel video {
-  width: 100%;
-  border-radius: 12px;
-}
-
-.nico-panel select {
-  width: 100%;
-  border: 1px solid rgba(23, 50, 77, 0.12);
-  border-radius: 14px;
-  padding: 0.75rem 0.85rem;
-  font: inherit;
-  background: white;
-  color: #17324d;
-}
-
-.nico-panel,
-.niko-admin {
-  display: grid;
-  gap: 0.8rem;
+.nico-shell.collapsed .nico-hide-collapsed,
+.nico-shell.collapsed .nico-history,
+.nico-shell.collapsed .nico-search,
+.nico-shell.collapsed .nico-profile small,
+.nico-shell.collapsed .nico-logo div {
+  display: none;
 }
 
 .niko-admin {
   min-height: 100vh;
   padding: 1.2rem;
-  color: #17324d;
-  background: #f8fbff;
-}
-
-.niko-admin section,
-.niko-admin label {
-  display: grid;
-  gap: 0.45rem;
-}
-
-.niko-admin input,
-.niko-admin textarea,
-.niko-admin button {
-  font: inherit;
-  padding: 0.65rem 0.8rem;
-  border-radius: 12px;
-  border: 1px solid rgba(23, 50, 77, 0.12);
 }
 
 @media (max-width: 900px) {
-  .nico-shell {
+  .nico-shell,
+  .nico-shell.collapsed {
     grid-template-columns: 1fr;
   }
 
@@ -283,7 +557,8 @@
     position: fixed;
     inset: 0 auto 0 0;
     width: min(88vw, 320px);
-    z-index: 20;
+    z-index: 30;
+    box-shadow: var(--nico-shadow);
   }
 
   .nico-sidebar.open {
@@ -291,6 +566,120 @@
   }
 
   .nico-menu {
-    display: inline-flex;
+    display: grid;
   }
+
+  .nico-composer-wrap {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding-bottom: calc(0.7rem + env(safe-area-inset-bottom));
+  }
+
+  .nico-thread,
+  .nico-welcome {
+    padding-bottom: 10rem;
+  }
+}
+
+.nico-auth {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.2rem;
+  background: var(--nico-bg, #f7f7f8);
+  color: var(--nico-text, #0d0d0d);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+.nico-auth-card {
+  width: min(420px, 100%);
+  background: #fff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 24px;
+  padding: 1.4rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  display: grid;
+  gap: 0.8rem;
+}
+
+.nico-auth-card h1,
+.nico-auth-card p {
+  margin: 0;
+}
+
+.nico-auth-card input,
+.nico-auth-card button,
+.nico-auth-card select {
+  width: 100%;
+  font: inherit;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  padding: 0.7rem 0.8rem;
+}
+
+.nico-auth-card button[type="submit"],
+.nico-auth-primary {
+  background: #111827;
+  color: white;
+  border: 0;
+  cursor: pointer;
+}
+
+.nico-auth-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.nico-auth-links button {
+  width: auto;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.nico-sources {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+}
+
+.nico-copy-code {
+  float: right;
+  margin: 0.4rem;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.2rem 0.45rem;
+  cursor: pointer;
+}
+
+.nico-explore-grid,
+.nico-plugin-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.nico-explore-grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.nico-profile-menu {
+  position: absolute;
+  left: 0.85rem;
+  right: 0.85rem;
+  bottom: 4.6rem;
+  background: var(--nico-panel);
+  border: 1px solid var(--nico-line);
+  border-radius: 16px;
+  padding: 0.4rem;
+  display: grid;
+  z-index: 12;
+}
+
+.nico-sidebar {
+  position: relative;
 }

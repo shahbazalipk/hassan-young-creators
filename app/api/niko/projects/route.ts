@@ -1,13 +1,15 @@
 import { jsonError, jsonOk } from "@/lib/api";
 import { prisma } from "@/lib/db";
-import { guardNikoMutation, requireNikoWorkspace } from "@/lib/niko/http";
+import { guardNikoMutation, loadNikoWorkspace } from "@/lib/niko/http";
 import { checkNikoPrompt } from "@/lib/niko/safety";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET() {
-  const workspace = await requireNikoWorkspace();
+  const loaded = await loadNikoWorkspace();
+  if (loaded.error || !loaded.workspace) return loaded.error!;
+  const workspace = loaded.workspace;
   const projects = await prisma.nikoProject.findMany({
     where: { workspaceId: workspace.id },
     orderBy: { createdAt: "desc" },
@@ -24,16 +26,24 @@ export async function POST(request: Request) {
   if (guard.error || !guard.workspace) return guard.error!;
   const body = (await request.json().catch(() => ({}))) as {
     name?: string;
+    instructions?: string;
     chatId?: string;
     assetId?: string;
     projectId?: string;
   };
 
-  if (body.projectId && (body.chatId || body.assetId)) {
+  if (body.projectId && (body.chatId || body.assetId || body.instructions !== undefined)) {
     const project = await prisma.nikoProject.findFirst({
       where: { id: body.projectId, workspaceId: guard.workspace.id },
     });
     if (!project) return jsonError("Project not found.", 404);
+    if (body.instructions !== undefined) {
+      const updated = await prisma.nikoProject.update({
+        where: { id: project.id },
+        data: { instructions: body.instructions.slice(0, 2000) },
+      });
+      if (!body.chatId && !body.assetId) return jsonOk({ project: updated });
+    }
     if (body.chatId) {
       await prisma.nikoChat.updateMany({
         where: { id: body.chatId, workspaceId: guard.workspace.id },

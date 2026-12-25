@@ -7,8 +7,9 @@ import { buildNicoSystemPrompt, checkNikoPrompt } from "@/lib/niko/safety";
 import { streamChatCompletion, type ChatContentPart, type ChatTurn } from "@/lib/niko/providers/chat";
 import { getChatProviderConfig, nikoSetupMessage } from "@/lib/niko/config";
 import { extractDocumentText } from "@/lib/niko/documents";
-import { getNikoSettings } from "@/lib/niko/workspace";
+import { getNikoSettings, parsePlugins } from "@/lib/niko/workspace";
 import { runNekoTool } from "@/lib/niko/tools";
+import { formatSearchContext, searchWeb } from "@/lib/niko/search";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -78,6 +79,7 @@ export async function POST(request: Request) {
     model?: string;
     regenerate?: boolean;
     editMessageId?: string;
+    webSearch?: boolean;
   };
 
   const settings = await getNikoSettings();
@@ -223,10 +225,24 @@ export async function POST(request: Request) {
   const quota = await consumeQuota(guard.workspace.id, guard.workspace.userId, "chat");
   if (!quota.ok) return jsonError(quota.error, 429);
 
+  const plugins = parsePlugins(guard.workspace.pluginsJson);
+  let searchContext = "";
+  let searchHits: Array<{ title: string; url: string; snippet: string }> = [];
+  if (plugins.webSearch && body.webSearch === true) {
+    searchHits = await searchWeb(toolMessage);
+    searchContext = formatSearchContext(searchHits);
+  }
+  const project = chat.projectId
+    ? await prisma.nikoProject.findFirst({ where: { id: chat.projectId, workspaceId: guard.workspace.id } })
+    : null;
+
   const turns = await buildTurns(chat.id, guard.workspace.id);
   const systemPrompt = buildNicoSystemPrompt({
     systemInstructions: settings.systemInstructions,
     customInstructions: guard.workspace.customInstructions,
+    projectInstructions: project?.instructions,
+    language: guard.workspace.language,
+    searchContext,
   });
 
   let stream: ReadableStream<Uint8Array>;
@@ -250,6 +266,9 @@ export async function POST(request: Request) {
   const wrapped = new ReadableStream<Uint8Array>({
     async start(controller) {
       controller.enqueue(encoder.encode(`data: ${JSON.stringify({ chatId })}\n\n`));
+      if (searchHits.length) {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ sources: searchHits })}\n\n`));
+      }
       const reader = stream.getReader();
       try {
         while (true) {

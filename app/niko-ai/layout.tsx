@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./niko.css";
 
 export const metadata: Metadata = {
-  title: "Neko AI",
+  title: "Nico AI",
   description: "Chat, create images, edit videos, and bring your ideas to life.",
 };
 

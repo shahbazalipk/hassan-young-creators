@@ -1,5 +1,7 @@
-import { redirect } from "next/navigation";
+import { NicoApp } from "@/components/nico/NicoApp";
 
-export default function NicoAiRedirectPage() {
-  redirect("/neko-ai");
+export const dynamic = "force-dynamic";
+
+export default function NicoAiPage() {
+  return <NicoApp />;
 }

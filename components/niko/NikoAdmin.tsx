@@ -64,7 +64,7 @@ export function NikoAdmin() {
     const res = await fetch("/api/niko/admin", { cache: "no-store", credentials: "same-origin" });
     const json = await res.json();
     if (res.status === 403 || res.status === 401) {
-      window.location.replace("/neko-ai");
+      window.location.replace("/nico-ai");
       return;
     }
     if (!res.ok || json.ok === false) throw new Error(json.error || "Admin access required.");
@@ -77,9 +77,9 @@ export function NikoAdmin() {
       fetch("/api/user/auth", { cache: "no-store", credentials: "same-origin" })
         .then((res) => res.json())
         .then((auth) => {
-          if (!auth?.user?.isAdmin) window.location.replace("/neko-ai");
+          if (!auth?.user?.isAdmin) window.location.replace("/nico-ai");
         })
-        .catch(() => window.location.replace("/neko-ai"));
+        .catch(() => window.location.replace("/nico-ai"));
     };
     const timer = window.setInterval(recheck, 8000);
     window.addEventListener("focus", recheck);
@@ -142,9 +142,9 @@ export function NikoAdmin() {
   if (error && !data) {
     return (
       <main className="niko-admin">
-        <h1>Neko AI Admin</h1>
+        <h1>Nico AI Admin</h1>
         <p>{error}</p>
-        <a href="/neko-ai">Back to Neko AI</a>
+        <a href="/nico-ai">Back to Nico AI</a>
       </main>
     );
   }
@@ -160,8 +160,8 @@ export function NikoAdmin() {
   return (
     <main className="niko-admin">
       <header>
-        <h1>Neko AI Admin</h1>
-        <a href="/neko-ai">Back to Neko AI</a>
+        <h1>Nico AI Admin</h1>
+        <a href="/nico-ai">Back to Nico AI</a>
       </header>
       {error ? <p className="niko-error">{error}</p> : null}
       {notice ? <p>{notice}</p> : null}
@@ -169,11 +169,11 @@ export function NikoAdmin() {
       <section>
         <h2>AI Provider Settings</h2>
         <p>
-          Neko AI is {data.settings.nicoEnabled ? "ON" : "OFF"}. Visitors can chat only while it is ON
+          Nico AI is {data.settings.nicoEnabled ? "ON" : "OFF"}. Visitors can chat only while it is ON
           and a provider is available.
         </p>
         <button type="button" onClick={() => save({ nicoEnabled: !data.settings.nicoEnabled })}>
-          {data.settings.nicoEnabled ? "Turn Neko AI OFF" : "Turn Neko AI ON"}
+          {data.settings.nicoEnabled ? "Turn Nico AI OFF" : "Turn Nico AI ON"}
         </button>
         <p>{data.keys.note}</p>
         <p>Visitors never enter API keys. Leave a key field blank to keep the saved key, or use the free fallback.</p>
@@ -340,7 +340,7 @@ export function NikoAdmin() {
       <section>
         <h2>Unlimited Mode</h2>
         <p>
-          Unlimited Mode removes Neko AI app quotas for the owner. It does not bypass the real
+          Unlimited Mode removes Nico AI app quotas for the owner. It does not bypass the real
           limits, terms, or restrictions of external AI providers.
         </p>
         <button type="button" onClick={() => save({ unlimitedMode: !data.settings.unlimitedMode })}>

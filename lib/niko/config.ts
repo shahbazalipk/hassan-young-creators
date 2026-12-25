@@ -1,4 +1,4 @@
-/** Server-only Neko AI configuration. Never import this into client components. */
+/** Server-only Nico AI configuration. Never import this into client components. */
 
 import { decryptSecret } from "@/lib/niko/secrets";
 import { getNikoSettings } from "@/lib/niko/workspace";
@@ -58,7 +58,7 @@ export function nikoSetupMessage(
   reason: "disabled" | "unavailable" | "app-disabled" = "unavailable"
 ): string {
   if (reason === "app-disabled") {
-    return "Neko AI is turned off by the administrator.";
+    return "Nico AI is turned off by the administrator.";
   }
   if (reason === "disabled") {
     if (kind === "chat") return "Chat is turned off by the administrator.";
@@ -66,7 +66,7 @@ export function nikoSetupMessage(
     return "Video tools are turned off by the administrator.";
   }
   if (kind === "chat") {
-    return "Neko AI chat is temporarily unavailable. Please try again in a moment.";
+    return "Nico AI chat is temporarily unavailable. Please try again in a moment.";
   }
   if (kind === "image") {
     return "Image generation is temporarily unavailable. Please try again in a moment.";

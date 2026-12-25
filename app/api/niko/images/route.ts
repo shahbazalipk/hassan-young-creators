@@ -8,6 +8,7 @@ import { consumeQuota } from "@/lib/niko/quota";
 import { checkNikoPrompt } from "@/lib/niko/safety";
 import { editProviderImage, generateProviderImage } from "@/lib/niko/providers/image";
 import { getObject } from "@/lib/niko/storage";
+import { parsePlugins } from "@/lib/niko/workspace";
 import { prisma as db } from "@/lib/db";
 import { enqueueNikoJob } from "@/lib/niko/jobs";
 import { randomToken } from "@/lib/security";
@@ -38,6 +39,9 @@ async function publicImageUrl(asset: { id: string; shareToken: string | null }) 
 export async function POST(request: Request) {
   const guard = await guardNikoMutation(request, "images", 20);
   if (guard.error || !guard.workspace) return guard.error!;
+  if (!parsePlugins(guard.workspace.pluginsJson).images) {
+    return jsonError("Image tools are turned off in Plugins.", 403);
+  }
   const body = (await request.json().catch(() => ({}))) as {
     action?: string;
     prompt?: string;

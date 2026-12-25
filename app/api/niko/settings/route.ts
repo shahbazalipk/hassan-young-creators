@@ -1,14 +1,15 @@
 import { jsonOk, requireAdminApi, requireCsrf } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { publicProviderStatus } from "@/lib/niko/config";
-import { requireNikoWorkspace } from "@/lib/niko/http";
+import { loadNikoWorkspace } from "@/lib/niko/http";
 import { getNikoSettings } from "@/lib/niko/workspace";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET() {
-  await requireNikoWorkspace();
+  const loaded = await loadNikoWorkspace();
+  if (loaded.error || !loaded.workspace) return loaded.error!;
   const settings = await getNikoSettings();
   return jsonOk({
     settings: {

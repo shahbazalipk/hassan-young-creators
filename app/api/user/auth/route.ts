@@ -14,7 +14,7 @@ import { createCsrfToken, verifyCsrfToken } from "@/lib/csrf";
 import { jsonError, jsonOk } from "@/lib/api";
 import { rateLimit } from "@/lib/rate-limit";
 import { getClientIp, hashIp, randomToken, sha256 } from "@/lib/security";
-import { sendParentEmail } from "@/lib/email";
+import { sendEmail, sendParentEmail, smtpConfigured } from "@/lib/email";
 import { verifyGoogleIdToken } from "@/lib/visitors";
 import {
   ageFromDob,
@@ -439,6 +439,9 @@ export async function PUT(request: NextRequest) {
   const generic = {
     message: "If that email is registered, a reset link will be sent shortly.",
   };
+  if (!smtpConfigured()) {
+    return jsonError("Password reset email cannot be sent until SMTP is configured on the server.", 503);
+  }
   if (!email) return jsonOk(generic);
 
   const user = await prisma.appUser.findUnique({ where: { email } });
@@ -454,7 +457,8 @@ export async function PUT(request: NextRequest) {
   });
 
   const appUrl = process.env.APP_URL || "http://localhost:3000";
-  await sendParentEmail({
+  await sendEmail({
+    to: user.email,
     subject: "Password reset — Hassaan FunLab",
     text: `A password reset was requested.\n\nReset link (valid 1 hour):\n${appUrl}/reset-password?token=${rawToken}\n\nIf you did not request this, ignore this email.`,
   }).catch(() => null);

@@ -1,7 +1,7 @@
 import { jsonError, jsonOk } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { publicAsset } from "@/lib/niko/assets";
-import { guardNikoMutation, requireNikoWorkspace } from "@/lib/niko/http";
+import { guardNikoMutation, loadNikoWorkspace } from "@/lib/niko/http";
 import { checkNikoPrompt } from "@/lib/niko/safety";
 import { deleteObject } from "@/lib/niko/storage";
 
@@ -9,7 +9,9 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
-  const workspace = await requireNikoWorkspace();
+  const loaded = await loadNikoWorkspace();
+  if (loaded.error || !loaded.workspace) return loaded.error!;
+  const workspace = loaded.workspace;
   const url = new URL(request.url);
   const kind = url.searchParams.get("kind") || "";
   const source = url.searchParams.get("source") || "";

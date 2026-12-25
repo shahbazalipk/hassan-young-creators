@@ -8,6 +8,8 @@ import { editProviderImage, generateProviderImage } from "@/lib/niko/providers/i
 import { consumeQuota } from "@/lib/niko/quota";
 import { checkNikoPrompt } from "@/lib/niko/safety";
 import { getObject } from "@/lib/niko/storage";
+import { parsePlugins } from "@/lib/niko/workspace";
+import { prisma as db } from "@/lib/db";
 import { randomToken } from "@/lib/security";
 import sharp from "sharp";
 
@@ -65,6 +67,14 @@ export async function runNekoTool(options: {
     options.assets.map((asset) => ({ id: asset.id, kind: asset.kind }))
   );
   if (intent.type === "chat" || intent.type === "document") return null;
+  const workspace = await db.nikoWorkspace.findUnique({ where: { id: options.workspaceId } });
+  const plugins = parsePlugins(workspace?.pluginsJson);
+  if ((intent.type === "image-generate" || intent.type === "image-edit" || intent.type === "image-background") && !plugins.images) {
+    throw new Error("Image tools are turned off in Plugins.");
+  }
+  if ((intent.type === "video-generate" || intent.type === "image-to-video") && !plugins.video) {
+    throw new Error("Video tools are turned off in Plugins.");
+  }
 
   if (intent.type === "image-generate") {
     const safety = checkNikoPrompt(intent.prompt);
@@ -78,7 +88,7 @@ export async function runNekoTool(options: {
       workspaceId: options.workspaceId,
       chatId: options.chatId,
       kind: "image",
-      filename: "neko-image.png",
+      filename: "nico-image.png",
       mimeType: "image/png",
       body: image,
       source: "generated",
@@ -95,10 +105,10 @@ export async function runNekoTool(options: {
     if (!source) throw new Error("Please attach the picture you want to edit.");
     const body = await getObject(source.storageKey);
     let output: Buffer;
-    let filename = "neko-edited.png";
+    let filename = "nico-edited.png";
     if (intent.type === "image-background") {
       output = await removeSimpleBackground(body);
-      filename = "neko-cutout.png";
+      filename = "nico-cutout.png";
     } else {
       const safety = checkNikoPrompt(intent.prompt);
       if (!safety.ok) throw new Error(safety.reason);

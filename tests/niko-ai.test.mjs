@@ -5,6 +5,8 @@ import { extractDocumentText, extractPdfText } from "../lib/niko/documents.ts";
 import { nikoSetupMessage } from "../lib/niko/config.ts";
 import { renderMarkdown } from "../lib/niko/markdown.ts";
 import { detectNekoIntent } from "../lib/niko/intent.ts";
+import { NIKO_SYSTEM_PROMPT } from "../lib/niko/safety.ts";
+import { searchWeb } from "../lib/niko/search.ts";
 
 test("Niko safety allows friendly prompts and blocks unsafe ones", () => {
   assert.equal(checkNikoPrompt("Explain photosynthesis simply").ok, true);
@@ -44,4 +46,17 @@ test("Neko AI automatically routes image, edit, video, and document requests", (
   assert.equal(detectNekoIntent("Animate this picture", [{ id: "img1", kind: "image" }]).type, "image-to-video");
   assert.equal(detectNekoIntent("Explain this PDF", [{ id: "doc1", kind: "document" }]).type, "document");
   assert.equal(detectNekoIntent("What is photosynthesis?").type, "chat");
+});
+
+test("Nico AI system prompt matches the required assistant behaviour", () => {
+  assert.match(NIKO_SYSTEM_PROMPT, /You are Nico AI/);
+  assert.match(NIKO_SYSTEM_PROMPT, /Never invent facts or sources/);
+});
+
+test("web search returns real source links or an empty list", async () => {
+  const hits = await searchWeb("photosynthesis");
+  assert.equal(Array.isArray(hits), true);
+  for (const hit of hits) {
+    assert.match(hit.url, /^https?:\/\//);
+  }
 });

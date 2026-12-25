@@ -539,6 +539,9 @@ model NikoWorkspace {
   userId             String?
   customInstructions String   @default("")
   preferredModel     String   @default("")
+  language           String   @default("auto")
+  theme              String   @default("system")
+  pluginsJson        String   @default("{\"webSearch\":true,\"images\":true,\"video\":true,\"voice\":true,\"uploads\":true}")
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
   chats     NikoChat[]
@@ -554,6 +557,7 @@ model NikoProject {
   id          String   @id @default(cuid())
   workspaceId String
   name        String
+  instructions String  @default("")
   createdAt   DateTime @default(now())
   workspace   NikoWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   chats       NikoChat[]
@@ -569,6 +573,8 @@ model NikoChat {
   title       String
   pinned      Boolean  @default(false)
   archived    Boolean  @default(false)
+  shareToken  String?  @unique
+  shareEnabled Boolean @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   workspace   NikoWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)

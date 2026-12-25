@@ -6,6 +6,7 @@ import { guardNikoMutation } from "@/lib/niko/http";
 import { enqueueNikoJob } from "@/lib/niko/jobs";
 import { consumeQuota } from "@/lib/niko/quota";
 import { checkNikoPrompt } from "@/lib/niko/safety";
+import { parsePlugins } from "@/lib/niko/workspace";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -13,6 +14,9 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   const guard = await guardNikoMutation(request, "videos", 16);
   if (guard.error || !guard.workspace) return guard.error!;
+  if (!parsePlugins(guard.workspace.pluginsJson).video) {
+    return jsonError("Video tools are turned off in Plugins.", 403);
+  }
   const body = (await request.json().catch(() => ({}))) as {
     action?: string;
     prompt?: string;

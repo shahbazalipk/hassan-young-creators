@@ -35,7 +35,7 @@ function rewriteNikoHost(request: NextRequest) {
     return null;
   }
 
-  const destination = pathname === "/" ? "/neko-ai" : `/neko-ai${pathname}`;
+  const destination = pathname === "/" ? "/nico-ai" : `/nico-ai${pathname}`;
   return NextResponse.rewrite(new URL(destination, request.url));
 }
 
@@ -85,7 +85,7 @@ export async function middleware(request: NextRequest) {
     const response = NextResponse.next();
     const password = process.env.SESSION_SECRET;
     if (!password || password.length < 32) {
-      return NextResponse.redirect(new URL("/neko-ai", request.url));
+      return NextResponse.redirect(new URL("/nico-ai", request.url));
     }
     const session = await getIronSession<AuthSessionData>(request, response, {
       cookieName: AUTH_COOKIE_NAME,
@@ -99,7 +99,7 @@ export async function middleware(request: NextRequest) {
     });
     const loggedIn = Boolean(session.isLoggedIn && session.userId && !session.pending2FA);
     if (!loggedIn) {
-      return NextResponse.redirect(new URL("/neko-ai", request.url));
+      return NextResponse.redirect(new URL("/nico-ai", request.url));
     }
     // Role is re-checked from the database on the page and admin APIs.
     return response;

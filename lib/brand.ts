@@ -12,4 +12,4 @@ export const BRAND_KEYWORDS = [
 ];
 
 export const BRAND_DESCRIPTION =
-  "Hassaan FunLab is the official playful learning site for Hassaan. Play, learn, create, and explore with Fun Quiz, Weekly Creative Challenges, Neko AI, and kid-safe projects.";
+  "Hassaan FunLab is the official playful learning site for Hassaan. Play, learn, create, and explore with Fun Quiz, Weekly Creative Challenges, Nico AI, and kid-safe projects.";

@@ -5,7 +5,7 @@ import { createCsrfToken } from "@/lib/csrf";
 import { getSession } from "@/lib/auth";
 import { publicProviderStatus } from "@/lib/niko/config";
 import { ffmpegAvailable } from "@/lib/niko/ffmpeg";
-import { getNikoSettings, getOrCreateWorkspace, isOwnerUnlimited } from "@/lib/niko/workspace";
+import { getNikoSettings, getOrCreateWorkspace, isOwnerUnlimited, NicoSignInRequired, parsePlugins } from "@/lib/niko/workspace";
 import { publicAsset } from "@/lib/niko/assets";
 
 export const dynamic = "force-dynamic";
@@ -14,12 +14,22 @@ export const runtime = "nodejs";
 export async function GET() {
   try {
     return await loadBootstrap();
-  } catch {
-    return jsonError("Neko AI could not connect. Please retry.", 503);
+  } catch (error) {
+    if (error instanceof NicoSignInRequired) {
+      const session = await getSession();
+      if (!session.csrfToken) {
+        session.csrfToken = createCsrfToken();
+        await session.save();
+      }
+      return jsonError("Please sign in to use Nico AI.", 401, { csrfToken: session.csrfToken, signedIn: false });
+    }
+    return jsonError("Nico AI could not connect. Please retry.", 503);
   }
 }
 
 async function loadBootstrap() {
+  const signedInUser = await requireUser();
+  if (!signedInUser) throw new NicoSignInRequired();
   const workspace = await getOrCreateWorkspace();
   const session = await getSession();
   if (!session.csrfToken) {
@@ -76,6 +86,9 @@ async function loadBootstrap() {
     preferences: {
       customInstructions: workspace.customInstructions,
       preferredModel: workspace.preferredModel || settings.chatModel,
+      language: workspace.language || "auto",
+      theme: workspace.theme || "system",
+      plugins: parsePlugins(workspace.pluginsJson),
     },
     features: {
       voiceEnabled: settings.voiceEnabled,

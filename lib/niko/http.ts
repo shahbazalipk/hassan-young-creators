@@ -1,10 +1,32 @@
 import { jsonError, requireCsrf } from "@/lib/api";
 import { rateLimit } from "@/lib/rate-limit";
-import { getOrCreateWorkspace } from "@/lib/niko/workspace";
+import { getOrCreateWorkspace, NicoSignInRequired } from "@/lib/niko/workspace";
 
 export async function requireNikoWorkspace() {
-  const workspace = await getOrCreateWorkspace();
-  return workspace;
+  try {
+    return await getOrCreateWorkspace();
+  } catch (error) {
+    const auth = nikoAuthError(error);
+    if (auth) throw error;
+    throw error;
+  }
+}
+
+export async function loadNikoWorkspace() {
+  try {
+    return { workspace: await getOrCreateWorkspace(), error: null };
+  } catch (error) {
+    const auth = nikoAuthError(error);
+    if (auth) return { workspace: null, error: auth };
+    throw error;
+  }
+}
+
+export function nikoAuthError(error: unknown) {
+  if (error instanceof NicoSignInRequired) {
+    return jsonError("Please sign in to use Nico AI.", 401);
+  }
+  return null;
 }
 
 export async function guardNikoMutation(request: Request, bucket: string, limit = 30) {
@@ -16,11 +38,17 @@ export async function guardNikoMutation(request: Request, bucket: string, limit 
   const limited = await rateLimit(`niko:${bucket}:${ip}`, limit, 15 * 60 * 1000);
   if (!limited.ok) {
     return {
-      error: jsonError("Too many Neko AI requests. Please wait and retry.", 429),
+      error: jsonError("Too many Nico AI requests. Please wait and retry.", 429),
       workspace: null,
     };
   }
 
-  const workspace = await getOrCreateWorkspace();
-  return { error: null, workspace };
+  try {
+    const workspace = await getOrCreateWorkspace();
+    return { error: null, workspace };
+  } catch (error) {
+    const auth = nikoAuthError(error);
+    if (auth) return { error: auth, workspace: null };
+    throw error;
+  }
 }

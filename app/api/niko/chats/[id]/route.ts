@@ -1,13 +1,15 @@
 import { jsonError, jsonOk } from "@/lib/api";
 import { prisma } from "@/lib/db";
-import { requireNikoWorkspace } from "@/lib/niko/http";
+import { loadNikoWorkspace } from "@/lib/niko/http";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(_: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const workspace = await requireNikoWorkspace();
+  const loaded = await loadNikoWorkspace();
+  if (loaded.error || !loaded.workspace) return loaded.error!;
+  const workspace = loaded.workspace;
   const chat = await prisma.nikoChat.findFirst({
     where: { id, workspaceId: workspace.id },
     include: { messages: { orderBy: { createdAt: "asc" } } },
@@ -18,6 +20,8 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
       id: chat.id,
       title: chat.title,
       projectId: chat.projectId,
+      shareEnabled: chat.shareEnabled === true,
+      sharePath: chat.shareEnabled && chat.shareToken ? `/nico-ai/s/${chat.shareToken}` : null,
       messages: chat.messages.map((message) => ({
         id: message.id,
         role: message.role,
