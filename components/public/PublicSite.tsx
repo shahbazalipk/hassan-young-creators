@@ -198,20 +198,6 @@ export function PublicSite({
                 ↓
               </span>
             </a>
-            <div className="explore-apps" id="explore-more">
-              <a className="glass-card explore-app-card" href="#fun-facts" data-cursor="link">
-                <span className="eyebrow">Fun Fact</span>
-                <strong>Fun Fact</strong>
-                <span>Read fun facts about Hassaan.</span>
-                <span className="btn btn-ghost">Open Fun Fact</span>
-              </a>
-              <a className="glass-card explore-app-card" href="/fun-quiz" data-cursor="link">
-                <span className="eyebrow">Fun Quiz</span>
-                <strong>How Well Do You Know Hassaan?</strong>
-                <span>Play the original Fun Quiz.</span>
-                <span className="btn btn-primary">Fun Quiz</span>
-              </a>
-            </div>
           </div>
         </section>
 
