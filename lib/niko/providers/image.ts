@@ -146,11 +146,12 @@ async function readImageBytes(payload: {
   throw new Error("The image provider returned an empty result.");
 }
 
-async function pollinationsImage(prompt: string, imageUrl?: string): Promise<Buffer> {
+async function pollinationsImage(prompt: string, imageUrl?: string, model = "sana"): Promise<Buffer> {
   const params = new URLSearchParams({
     width: "768",
     height: "768",
     nologo: "true",
+    model,
     seed: String(Math.floor(Math.random() * 2147483647)),
   });
   if (imageUrl) params.set("image", imageUrl);
@@ -184,7 +185,7 @@ export async function generateProviderImage(prompt: string, model?: string): Pro
   if (!config.configured) throw new Error(config.setupMessage || nikoSetupMessage("image"));
 
   if (config.adapter === "pollinations-image") {
-    return pollinationsImage(prompt);
+    return pollinationsImage(prompt, undefined, config.model || "sana");
   }
 
   const res = await fetch(`${config.baseUrl}/images/generations`, {
@@ -207,6 +208,43 @@ export async function generateProviderImage(prompt: string, model?: string): Pro
   return readImageBytes((await res.json()) as { data?: Array<{ b64_json?: string; url?: string }> });
 }
 
+async function editWithPollinations(prompt: string, image: Buffer, imageUrl: string | undefined, apiKey: string): Promise<Buffer> {
+  if (apiKey) {
+    const form = new FormData();
+    form.set("prompt", prompt);
+    form.set("model", "black-forest-labs/flux.1-kontext-pro");
+    form.set("response_format", "b64_json");
+    form.set("image", new Blob([new Uint8Array(image)], { type: "image/png" }), "image.png");
+    const res = await fetch("https://gen.pollinations.ai/v1/images/edits", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}` },
+      body: form,
+    });
+    if (res.ok) {
+      return readImageBytes((await res.json()) as { data?: Array<{ b64_json?: string; url?: string }> });
+    }
+    if (imageUrl) {
+      const params = new URLSearchParams({
+        model: "kontext",
+        image: imageUrl,
+        nologo: "true",
+        width: "768",
+        height: "768",
+      });
+      const keyed = await fetch(
+        `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?${params.toString()}`,
+        { headers: { Authorization: `Bearer ${apiKey}`, Accept: "image/*" } }
+      );
+      const type = keyed.headers.get("content-type") || "";
+      const body = Buffer.from(await keyed.arrayBuffer());
+      if (keyed.ok && type.startsWith("image/") && body.length > 1000) return body;
+    }
+    const detail = await res.text().catch(() => "");
+    throw new Error(friendlyProviderError(res.status, detail, "image"));
+  }
+  throw new Error("The image editor could not use that photo. Please retry.");
+}
+
 export async function editProviderImage(options: {
   prompt: string;
   image: Buffer;
@@ -218,7 +256,32 @@ export async function editProviderImage(options: {
   if (!config.configured) throw new Error(config.setupMessage || nikoSetupMessage("image"));
 
   if (config.adapter === "pollinations-image") {
-    return editWithHuggingface(options.prompt, options.image, await getHuggingfaceToken());
+    const pollinationsKey = String(process.env.POLLINATIONS_API_KEY || "").trim();
+    const hfToken = await getHuggingfaceToken();
+    const errors: string[] = [];
+    if (hfToken) {
+      try {
+        return await editWithHuggingface(options.prompt, options.image, hfToken);
+      } catch (error) {
+        errors.push(error instanceof Error ? error.message : "Hugging Face edit failed.");
+      }
+    }
+    if (pollinationsKey) {
+      try {
+        return await editWithPollinations(options.prompt, options.image, options.publicImageUrl, pollinationsKey);
+      } catch (error) {
+        errors.push(error instanceof Error ? error.message : "Pollinations edit failed.");
+      }
+    }
+    try {
+      return await editWithHuggingface(options.prompt, options.image, hfToken);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "The image editor could not finish that change.";
+      if (/today's limit|quota|ZeroGPU/i.test(message) || errors.some((item) => /today's limit|quota/i.test(item))) {
+        throw new Error("The free image editor has reached today's limit. Please try again later.");
+      }
+      throw error;
+    }
   }
 
   const form = new FormData();

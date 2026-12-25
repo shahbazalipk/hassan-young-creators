@@ -12,6 +12,35 @@ export async function resizeImage(input: Buffer, width: number, height: number):
     .toBuffer();
 }
 
+export async function prepareImageForModel(input: Buffer, maxEdge = 1280): Promise<Buffer> {
+  const image = sharp(input).rotate();
+  const meta = await image.metadata();
+  const width = meta.width || maxEdge;
+  const height = meta.height || maxEdge;
+  const longest = Math.max(width, height);
+  const resized =
+    longest > maxEdge
+      ? image.resize({
+          width: width >= height ? maxEdge : undefined,
+          height: height > width ? maxEdge : undefined,
+          fit: "inside",
+          withoutEnlargement: true,
+        })
+      : image;
+  return Buffer.from(await resized.png().toBuffer());
+}
+
+export async function compressImageForChat(input: Buffer): Promise<{ mimeType: string; body: Buffer }> {
+  const body = Buffer.from(
+    await sharp(input)
+      .rotate()
+      .resize({ width: 512, height: 512, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 62 })
+      .toBuffer()
+  );
+  return { mimeType: "image/jpeg", body };
+}
+
 export async function applyMask(input: Buffer, mask: Buffer): Promise<Buffer> {
   const base = sharp(input).rotate().ensureAlpha();
   const meta = await base.metadata();

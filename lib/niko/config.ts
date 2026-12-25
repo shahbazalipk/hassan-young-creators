@@ -288,6 +288,9 @@ export function friendlyProviderError(status: number, detail: string, kind: Niko
   if (status === 402 || status === 429 || /rate limit|quota|FREE_LIMIT|insufficient_quota/i.test(detail)) {
     return "The AI service is busy or reached a free usage limit. Please wait a minute and try again.";
   }
+  if (status === 413 || /payload too large|too large|16000|16,000/i.test(detail)) {
+    return "That photo is too large to send to the chat model. Please try a smaller picture.";
+  }
   if (kind === "chat" && /model/i.test(detail)) {
     return "The selected chat model is not available from the provider.";
   }

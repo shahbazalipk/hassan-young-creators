@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { MarkdownView } from "@/components/niko/MarkdownView";
+import { detectNekoIntent, mediaKindForIntent } from "@/lib/niko/intent";
 
 type ChatItem = {
   id: string;
@@ -17,6 +18,21 @@ type Message = {
   content: string;
   attachments?: string[];
   feedback?: string;
+  jobId?: string;
+  mediaKind?: "image" | "video";
+  jobStatus?: string;
+  jobError?: string;
+  progress?: number;
+  progressKnown?: boolean;
+};
+type MediaJob = {
+  id: string;
+  kind?: "image" | "video";
+  status: string;
+  progress?: number;
+  progressKnown?: boolean;
+  error?: string | null;
+  asset?: Asset | null;
 };
 type Asset = {
   id: string;
@@ -106,6 +122,8 @@ export function NicoApp() {
   const [draft, setDraft] = useState("");
   const [pendingAssets, setPendingAssets] = useState<Asset[]>([]);
   const [busy, setBusy] = useState(false);
+  const [mediaBusy, setMediaBusy] = useState(false);
+  const [retryPayload, setRetryPayload] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [setupMessage, setSetupMessage] = useState("");
@@ -215,6 +233,10 @@ export function NicoApp() {
           setProjects(data.projects || []);
           setCustomInstructions(data.preferences?.customInstructions || "");
           setPreferredModel(data.preferences?.preferredModel || data.settings?.chatModel || "");
+          const savedChatId = localStorage.getItem("nico-chat-id");
+          if (savedChatId) {
+            void openChat(savedChatId).catch(() => localStorage.removeItem("nico-chat-id"));
+          }
         }
         setError("");
         setReady(true);
@@ -283,23 +305,59 @@ export function NicoApp() {
     setError("");
     const data = await readJson(await fetch(`/api/niko/chats/${id}`, { cache: "no-store" }));
     setChatId(id);
+    localStorage.setItem("nico-chat-id", id);
     setShareEnabled(data.chat.shareEnabled === true);
-    setMessages(data.chat.messages || []);
+    const loaded = (data.chat.messages || []) as Message[];
+    setMessages(loaded);
     setView("chat");
     setSidebarOpen(false);
     await refreshAssets();
+    for (const message of loaded) {
+      if (message.role === "assistant" && message.jobId && !(message.attachments || []).length) {
+        void watchJob(message.jobId, message.mediaKind || (/video/i.test(message.content) ? "video" : "image")).catch((err) =>
+          setError(err instanceof Error ? err.message : "Generation failed.")
+        );
+      }
+    }
   }
 
   function newChat(attach?: Asset) {
     abortRef.current?.abort();
     setChatId(null);
+    localStorage.removeItem("nico-chat-id");
     setShareEnabled(false);
     setMessages([]);
+    setMediaBusy(false);
+    setRetryPayload(null);
     setPendingAssets(attach ? [attach] : []);
     setDraft("");
     setEditingId(null);
     setView("chat");
     setSidebarOpen(false);
+  }
+
+  async function shrinkImageFile(file: File) {
+    if (!file.type.startsWith("image/") || typeof createImageBitmap !== "function") return file;
+    const bitmap = await createImageBitmap(file);
+    const maxEdge = 1600;
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size < 1_500_000) {
+      bitmap.close();
+      return file;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) {
+      bitmap.close();
+      return file;
+    }
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
   }
 
   async function uploadFiles(files: FileList | File[]) {
@@ -310,8 +368,9 @@ export function NicoApp() {
     try {
       const uploaded: Asset[] = [];
       for (const file of list) {
+        const prepared = file.type.startsWith("image/") ? await shrinkImageFile(file) : file;
         const form = new FormData();
-        form.set("file", file);
+        form.set("file", prepared);
         if (chatId) form.set("chatId", chatId);
         const res = await fetch("/api/niko/upload", {
           method: "POST",
@@ -329,6 +388,61 @@ export function NicoApp() {
     } finally {
       setBusy(false);
       setPlusOpen(false);
+    }
+  }
+
+  async function watchJob(jobId: string, kind: "image" | "video") {
+    setMediaBusy(true);
+    const started = Date.now();
+    try {
+      while (Date.now() - started < 8 * 60_000) {
+        const data = await readJson(await fetch(`/api/niko/jobs/${jobId}`, { cache: "no-store" }));
+        const job = data.job as MediaJob & { type?: string };
+        const jobKind: "image" | "video" =
+          job.type === "video-generate" || job.type === "image-to-video" || job.type === "image-animate" || job.type === "video-edit"
+            ? "video"
+            : kind;
+        kind = jobKind;
+        setMessages((current) =>
+          current.map((message) =>
+            message.jobId === jobId
+              ? {
+                  ...message,
+                  mediaKind: kind,
+                  jobStatus: job.status,
+                  progress: job.progress,
+                  progressKnown: job.progressKnown === true,
+                  jobError: job.status === "failed" ? job.error || "Generation failed." : "",
+                  content:
+                    job.status === "succeeded"
+                      ? kind === "video"
+                        ? "Your video is ready"
+                        : "Your picture is ready"
+                      : job.status === "failed"
+                        ? job.error || "Generation failed."
+                        : kind === "video"
+                          ? "Your video is being created"
+                          : "Your picture is being created",
+                  attachments: job.asset ? [job.asset.id] : message.attachments,
+                }
+              : message
+          )
+        );
+        if (job.asset) {
+          setAssets((current) => [job.asset!, ...current.filter((asset) => asset.id !== job.asset!.id)]);
+        }
+        if (job.status === "succeeded") {
+          await refreshAssets();
+          return job;
+        }
+        if (job.status === "failed") {
+          throw new Error(job.error || "Generation failed.");
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      throw new Error("This is taking too long. Please try again.");
+    } finally {
+      setMediaBusy(false);
     }
   }
 
@@ -351,6 +465,7 @@ export function NicoApp() {
     let nextChatId = chatId;
     let buffer = "";
     const generated: Asset[] = [];
+    let mediaJob: { id: string; kind: "image" | "video" } | null = null;
     if (reader) {
       while (true) {
         const { done, value } = await reader.read();
@@ -363,23 +478,38 @@ export function NicoApp() {
           if (!trimmed.startsWith("data:")) continue;
           const raw = trimmed.slice(5).trim();
           if (!raw || raw === "[DONE]") continue;
-          const json = JSON.parse(raw) as { token?: string; chatId?: string; asset?: Asset; sources?: SourceHit[] };
-          if (json.chatId) nextChatId = json.chatId;
+          const json = JSON.parse(raw) as {
+            token?: string;
+            chatId?: string;
+            asset?: Asset;
+            sources?: SourceHit[];
+            job?: { id: string; kind: "image" | "video"; status: string };
+            messageId?: string;
+          };
+          if (json.chatId) {
+            nextChatId = json.chatId;
+            localStorage.setItem("nico-chat-id", json.chatId);
+          }
           if (json.sources) setSources(json.sources);
+          if (json.job) mediaJob = { id: json.job.id, kind: json.job.kind };
           if (json.asset) {
             generated.push(json.asset);
             setAssets((current) => [json.asset!, ...current.filter((asset) => asset.id !== json.asset!.id)]);
           }
           if (json.token) assistant += json.token;
-          if (json.token || json.asset) {
+          if (json.token || json.asset || json.job) {
             const snapshot = assistant;
             const snapshotAssets = generated.map((asset) => asset.id);
             setMessages((current) => {
               const copy = [...current];
               copy[copy.length - 1] = {
                 role: "assistant",
+                id: json.messageId || copy[copy.length - 1]?.id,
                 content: snapshot,
                 attachments: snapshotAssets,
+                jobId: json.job?.id || copy[copy.length - 1]?.jobId,
+                mediaKind: json.job?.kind || copy[copy.length - 1]?.mediaKind,
+                jobStatus: json.job?.status || copy[copy.length - 1]?.jobStatus,
               };
               return copy;
             });
@@ -388,6 +518,9 @@ export function NicoApp() {
       }
     }
     setChatId(nextChatId);
+    if (mediaJob) {
+      await watchJob(mediaJob.id, mediaJob.kind);
+    }
     await refreshChats();
     await refreshAssets();
     if (nextChatId) {
@@ -400,15 +533,22 @@ export function NicoApp() {
   async function sendChat(event?: FormEvent, override?: string) {
     event?.preventDefault();
     const userText = (override ?? draft).trim();
-    if ((!userText && pendingAssets.length === 0) || busy) return;
+    if ((!userText && pendingAssets.length === 0) || busy || mediaBusy) return;
     if (!csrf) {
       setError("Nico AI is still connecting. Please wait a moment and try again.");
       return;
     }
+    const outgoing = pendingAssets;
+    const mediaKind = mediaKindForIntent(
+      detectNekoIntent(
+        userText,
+        outgoing.map((asset) => ({ id: asset.id, kind: asset.kind }))
+      )
+    );
     setBusy(true);
     setError("");
     setDraft("");
-    const outgoing = pendingAssets;
+    setRetryPayload(null);
     if (editingId) {
       setMessages((current) => {
         const index = current.findIndex((message) => message.id === editingId);
@@ -416,38 +556,43 @@ export function NicoApp() {
         return [
           ...kept,
           { id: editingId, role: "user", content: userText, attachments: outgoing.map((asset) => asset.id) },
-          { role: "assistant", content: "" },
+          {
+            role: "assistant",
+            content: mediaKind === "video" ? "Your video is being created" : mediaKind === "image" ? "Your picture is being created" : "",
+            mediaKind: mediaKind || undefined,
+            jobStatus: mediaKind ? "queued" : undefined,
+          },
         ];
       });
     } else {
       setMessages((current) => [
         ...current,
         { role: "user", content: userText, attachments: outgoing.map((asset) => asset.id) },
-        { role: "assistant", content: "" },
+        {
+          role: "assistant",
+          content: mediaKind === "video" ? "Your video is being created" : mediaKind === "image" ? "Your picture is being created" : "",
+          mediaKind: mediaKind || undefined,
+          jobStatus: mediaKind ? "queued" : undefined,
+        },
       ]);
     }
+    const payload = {
+      chatId,
+      message: userText,
+      assetIds: outgoing.map((asset) => asset.id),
+      model: preferredModel,
+      editMessageId: editingId || undefined,
+      webSearch,
+    };
     try {
       let reply = "";
       try {
-        reply = await streamReply({
-          chatId,
-          message: userText,
-          assetIds: outgoing.map((asset) => asset.id),
-          model: preferredModel,
-          editMessageId: editingId || undefined,
-          webSearch,
-        });
+        reply = await streamReply(payload);
       } catch (firstError) {
         if ((firstError as Error).name === "AbortError") throw firstError;
+        if (mediaKind) throw firstError;
         await new Promise((resolve) => setTimeout(resolve, 1200));
-        reply = await streamReply({
-          chatId,
-          message: userText,
-          assetIds: outgoing.map((asset) => asset.id),
-          model: preferredModel,
-          editMessageId: editingId || undefined,
-          webSearch,
-        });
+        reply = await streamReply(payload);
       }
       setPendingAssets([]);
       setEditingId(null);
@@ -460,14 +605,51 @@ export function NicoApp() {
             ? message
             : message || "Nico AI chat is temporarily unavailable. Please try again in a moment."
         );
+        setRetryPayload(payload);
+        setMessages((current) => {
+          const copy = [...current];
+          const last = copy[copy.length - 1];
+          if (last?.role === "assistant") {
+            copy[copy.length - 1] = {
+              ...last,
+              content: message,
+              jobStatus: "failed",
+              jobError: message,
+              mediaKind: last.mediaKind || mediaKind || undefined,
+            };
+          }
+          return copy;
+        });
       }
-      setMessages((current) =>
-        current.filter((message, index) => !(index === current.length - 1 && !message.content))
-      );
     } finally {
       setBusy(false);
       abortRef.current = null;
     }
+  }
+
+  async function retryLast() {
+    const failedJob = [...messages].reverse().find((message) => message.jobId && message.jobStatus === "failed");
+    if (failedJob?.jobId) {
+      setBusy(true);
+      setError("");
+      try {
+        await readJson(
+          await fetch(`/api/niko/jobs/${failedJob.jobId}`, {
+            method: "POST",
+            headers,
+          })
+        );
+        await watchJob(failedJob.jobId, failedJob.mediaKind || "image");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not try again.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    if (!retryPayload) return;
+    setDraft(String(retryPayload.message || ""));
+    await sendChat(undefined, String(retryPayload.message || ""));
   }
 
   async function regenerate() {
@@ -943,7 +1125,9 @@ export function NicoApp() {
           <div className="nico-banner nico-error" role="alert">
             <span>{error}</span>
             <button type="button" onClick={() => setError("")}>Dismiss</button>
-            <button type="button" onClick={() => bootstrap().catch((err) => setError(err.message))}>Retry</button>
+            <button type="button" onClick={() => (retryPayload || messages.some((message) => message.jobStatus === "failed") ? retryLast() : bootstrap().catch((err) => setError(err.message)))}>
+              Try again
+            </button>
           </div>
         ) : null}
         {status ? <div className="nico-banner">{status}</div> : null}
@@ -980,7 +1164,40 @@ export function NicoApp() {
                           })}
                         </div>
                       ) : null}
-                      {message.role === "assistant" ? (
+                      {message.role === "assistant" && (message.mediaKind || message.jobId) ? (
+                        <div className="nico-media-job">
+                          <p className="nico-media-status">
+                            {message.jobStatus === "failed"
+                              ? message.jobError || message.content || "Generation failed."
+                              : message.content ||
+                                (message.mediaKind === "video" ? "Your video is being created" : "Your picture is being created")}
+                          </p>
+                          <div className={`nico-media-box ${message.mediaKind === "video" ? "video" : "image"} ${message.jobStatus === "succeeded" ? "ready" : ""}`}>
+                            {message.jobStatus === "succeeded" && message.attachments?.[0] && assetMap[message.attachments[0]] ? (
+                              renderAsset(assetMap[message.attachments[0]])
+                            ) : message.jobStatus === "failed" ? (
+                              <span>Could not finish</span>
+                            ) : (
+                              <span className="nico-media-pulse" />
+                            )}
+                          </div>
+                          {message.mediaKind === "video" && message.jobStatus !== "succeeded" && message.jobStatus !== "failed" ? (
+                            <div className="nico-media-progress">
+                              {message.progressKnown && typeof message.progress === "number" ? `${message.progress}%` : "Working…"}
+                            </div>
+                          ) : null}
+                          {message.jobStatus === "succeeded" && message.attachments?.[0] && assetMap[message.attachments[0]] ? (
+                            <a className="nico-btn" href={assetMap[message.attachments[0]].downloadUrl}>
+                              Download
+                            </a>
+                          ) : null}
+                          {message.jobStatus === "failed" ? (
+                            <button className="nico-btn nico-btn-primary" type="button" onClick={() => retryLast()} disabled={busy}>
+                              Try again
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : message.role === "assistant" ? (
                         <MarkdownView text={message.content || (busy ? "…" : "")} />
                       ) : (
                         <p>{message.content}</p>

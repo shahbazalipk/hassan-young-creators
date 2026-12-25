@@ -26,23 +26,54 @@ function hfHeaders(apiKey: string): Record<string, string> {
   return apiKey ? { Authorization: `Bearer ${apiKey}`, "X-HF-Authorization": `Bearer ${apiKey}` } : {};
 }
 
-async function readGradioResult(response: Response): Promise<unknown> {
-  const text = await response.text();
-  if (/event:\s*error/i.test(text)) {
-    const dataLine = text
-      .split("\n")
-      .map((line) => line.trim())
-      .find((line) => line.startsWith("data:"));
-    const payload = dataLine ? dataLine.slice(5).trim() : "";
-    if (/ZeroGPU|quota/i.test(payload) || /ZeroGPU|quota/i.test(text) || payload === "null" || payload === "") {
-      throw new Error("The free video service has reached today's limit. Please try again later.");
-    }
-    throw new Error("The video provider could not finish that clip. Please retry.");
-  }
+function gradioErrorMessage(text: string): string {
   const dataLine = text
     .split("\n")
     .map((line) => line.trim())
     .find((line) => line.startsWith("data:"));
+  const payload = dataLine ? dataLine.slice(5).trim() : "";
+  if (/ZeroGPU|quota|today's limit/i.test(payload) || /ZeroGPU|quota/i.test(text) || payload === "null" || payload === "") {
+    return "The free video service has reached today's limit. Please try again later.";
+  }
+  return "The video provider could not finish that clip. Please retry.";
+}
+
+async function readGradioResult(
+  response: Response,
+  onProgress?: (progress: number) => void
+): Promise<unknown> {
+  const text = await response.text();
+  for (const line of text.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) continue;
+    try {
+      const parsed = JSON.parse(trimmed.slice(5).trim()) as unknown;
+      const progressValue = Array.isArray(parsed)
+        ? parsed.find((item) => item && typeof item === "object" && "progress" in (item as object))
+        : parsed && typeof parsed === "object" && "progress" in parsed
+          ? parsed
+          : null;
+      const raw =
+        progressValue && typeof progressValue === "object"
+          ? Number((progressValue as { progress?: number }).progress)
+          : NaN;
+      if (Number.isFinite(raw) && raw > 0 && raw <= 1) onProgress?.(Math.round(raw * 100));
+      if (Number.isFinite(raw) && raw > 1 && raw <= 100) onProgress?.(Math.round(raw));
+    } catch {
+      // Ignore non-JSON progress lines.
+    }
+  }
+  if (/event:\s*error/i.test(text)) {
+    throw new Error(gradioErrorMessage(text));
+  }
+  const dataLines = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("data:"));
+  const dataLine = [...dataLines].reverse().find((line) => {
+    const payload = line.slice(5).trim();
+    return payload && payload !== "null";
+  });
   if (!dataLine) throw new Error("The video provider returned an empty result.");
   return JSON.parse(dataLine.slice(5).trim());
 }
@@ -78,6 +109,7 @@ async function generateHuggingfaceVideo(options: {
   image?: Buffer;
   apiKey: string;
   baseUrl: string;
+  onProgress?: (progress: number) => void;
 }): Promise<Buffer> {
   const endpoint = options.image ? "image_to_video" : "text_to_video";
   const uploaded = options.image ? await uploadGradioImage(options.baseUrl, options.image, options.apiKey) : null;
@@ -121,7 +153,7 @@ async function generateHuggingfaceVideo(options: {
     const detail = await result.text().catch(() => "");
     throw new Error(friendlyProviderError(result.status, detail, "video"));
   }
-  const payload = (await readGradioResult(result)) as Array<{ video?: GradioFile } | GradioFile | number>;
+  const payload = (await readGradioResult(result, options.onProgress)) as Array<{ video?: GradioFile } | GradioFile | number>;
   const first = payload?.[0];
   const video =
     first && typeof first === "object"
@@ -136,6 +168,7 @@ async function generateLtx25Video(options: {
   prompt: string;
   image?: Buffer;
   apiKey: string;
+  onProgress?: (progress: number) => void;
 }): Promise<Buffer> {
   const baseUrl = "https://lightricks-ltx-2-5.hf.space";
   const uploaded = options.image ? await uploadGradioImage(baseUrl, options.image, options.apiKey) : null;
@@ -175,13 +208,20 @@ async function generateLtx25Video(options: {
     const detail = await result.text().catch(() => "");
     throw new Error(friendlyProviderError(result.status, detail, "video"));
   }
-  const payload = (await readGradioResult(result)) as Array<GradioFile | string | number>;
+  const payload = (await readGradioResult(result, options.onProgress)) as Array<GradioFile | string | number>;
   const video = payload?.[0] && typeof payload[0] === "object" ? payload[0] : undefined;
   return downloadGradioVideo(baseUrl, video, options.apiKey);
 }
 
-async function generatePollinationsVideo(prompt: string, apiKey: string, model: string): Promise<Buffer> {
-  const url = `https://gen.pollinations.ai/video/${encodeURIComponent(prompt)}?model=${encodeURIComponent(model)}&duration=4`;
+async function generatePollinationsVideo(
+  prompt: string,
+  apiKey: string,
+  model: string,
+  imageUrl?: string
+): Promise<Buffer> {
+  const params = new URLSearchParams({ model, duration: "4" });
+  if (imageUrl) params.set("image", imageUrl);
+  const url = `https://gen.pollinations.ai/video/${encodeURIComponent(prompt)}?${params.toString()}`;
   const res = await fetch(url, { headers: providerAuthHeaders(apiKey) });
   const type = res.headers.get("content-type") || "";
   if (!res.ok || !type.includes("video")) {
@@ -195,6 +235,8 @@ export async function generateProviderVideo(options: {
   prompt: string;
   image?: Buffer;
   model?: string;
+  publicImageUrl?: string;
+  onProgress?: (progress: number) => void;
 }): Promise<Buffer> {
   const config = await getVideoProviderConfig(options.model);
   if (!config.configured) throw new Error(config.setupMessage || nikoSetupMessage("video"));
@@ -206,6 +248,7 @@ export async function generateProviderVideo(options: {
         image: options.image,
         apiKey: config.apiKey,
         baseUrl: config.baseUrl,
+        onProgress: options.onProgress,
       });
     } catch (error) {
       try {
@@ -213,14 +256,20 @@ export async function generateProviderVideo(options: {
           prompt: options.prompt,
           image: options.image,
           apiKey: config.apiKey,
+          onProgress: options.onProgress,
         });
-      } catch {
+      } catch (fallbackError) {
+        const primary = error instanceof Error ? error.message : "";
+        const fallback = fallbackError instanceof Error ? fallbackError.message : "";
+        if (/today's limit|quota|ZeroGPU/i.test(primary) || /today's limit|quota|ZeroGPU/i.test(fallback)) {
+          throw new Error("The free video service has reached today's limit. Please try again later.");
+        }
         throw error;
       }
     }
   }
   if (config.adapter === "pollinations-video") {
-    return generatePollinationsVideo(options.prompt, config.apiKey, config.model);
+    return generatePollinationsVideo(options.prompt, config.apiKey, config.model, options.publicImageUrl);
   }
 
   const jobId = await startProviderVideo(options.prompt, options.model);

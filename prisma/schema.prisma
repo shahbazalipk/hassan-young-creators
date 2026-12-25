@@ -591,10 +591,12 @@ model NikoMessage {
   content     String
   attachments String   @default("[]")
   feedback    String   @default("")
+  jobId       String   @default("")
   createdAt   DateTime @default(now())
   chat        NikoChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
 
   @@index([chatId, createdAt])
+  @@index([jobId])
 }
 
 model NikoAsset {

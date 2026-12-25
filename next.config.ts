@@ -29,6 +29,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    middlewareClientMaxBodySize: "25mb",
+  },
   // Keep /kidmind-ai/ and /flash-cards/ stable for static app asset resolution.
   skipTrailingSlashRedirect: true,
   images: {

@@ -39,6 +39,13 @@ test("markdown renderer supports code blocks and tables", () => {
 test("Neko AI automatically routes image, edit, video, and document requests", () => {
   assert.equal(detectNekoIntent("Create a picture of a beautiful house").type, "image-generate");
   assert.equal(detectNekoIntent("Create a video of a flying car").type, "video-generate");
+  assert.equal(detectNekoIntent("ویڈیو بناؤ ایک لال گیند کی").type, "video-generate");
+  assert.equal(detectNekoIntent("एक वीडियो बनाओ जिसमें घास पर गेंद उछल रही हो").type, "video-generate");
+  assert.equal(detectNekoIntent("video banao of a red ball").type, "video-generate");
+  assert.equal(
+    detectNekoIntent("Make this picture look like a cartoon", [{ id: "img1", kind: "image" }]).type,
+    "image-edit"
+  );
   assert.equal(
     detectNekoIntent("Remove the background from this picture", [{ id: "img1", kind: "image" }]).type,
     "image-background"

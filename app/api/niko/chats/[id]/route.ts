@@ -28,6 +28,7 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
         content: message.content,
         attachments: JSON.parse(message.attachments || "[]"),
         feedback: message.feedback || "",
+        jobId: message.jobId || "",
         createdAt: message.createdAt.toISOString(),
       })),
     },

@@ -8,8 +8,9 @@ import { streamChatCompletion, type ChatContentPart, type ChatTurn } from "@/lib
 import { getChatProviderConfig, nikoSetupMessage } from "@/lib/niko/config";
 import { extractDocumentText } from "@/lib/niko/documents";
 import { getNikoSettings, parsePlugins } from "@/lib/niko/workspace";
-import { runNekoTool } from "@/lib/niko/tools";
+import { startNekoMediaJob } from "@/lib/niko/tools";
 import { formatSearchContext, searchWeb } from "@/lib/niko/search";
+import { compressImageForChat } from "@/lib/niko/image-edit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -42,9 +43,10 @@ async function buildTurns(chatId: string, workspaceId: string): Promise<ChatTurn
     for (const asset of attached) {
       const file = await getObject(asset.storageKey);
       if (asset.mimeType.startsWith("image/")) {
+        const compressed = await compressImageForChat(file);
         parts.push({
           type: "image_url",
-          image_url: { url: `data:${asset.mimeType};base64,${file.toString("base64")}` },
+          image_url: { url: `data:${compressed.mimeType};base64,${compressed.body.toString("base64")}` },
         });
       } else {
         try {
@@ -173,21 +175,25 @@ export async function POST(request: Request) {
     : userMessage;
 
   try {
-    const toolResult = await runNekoTool({
+    const pending = await prisma.nikoMessage.create({
+      data: {
+        chatId: chat.id,
+        role: "assistant",
+        content: "",
+      },
+    });
+    const mediaJob = await startNekoMediaJob({
       workspaceId: guard.workspace.id,
       userId: guard.workspace.userId,
       chatId: chat.id,
+      messageId: pending.id,
       message: toolMessage,
       assets: attachedAssets,
     });
-    if (toolResult) {
-      await prisma.nikoMessage.create({
-        data: {
-          chatId: chat.id,
-          role: "assistant",
-          content: toolResult.text,
-          attachments: JSON.stringify(toolResult.assets.map((asset) => asset.id)),
-        },
+    if (mediaJob) {
+      await prisma.nikoMessage.update({
+        where: { id: pending.id },
+        data: { content: mediaJob.text, jobId: mediaJob.jobId },
       });
       await prisma.nikoChat.update({
         where: { id: chat.id },
@@ -200,10 +206,15 @@ export async function POST(request: Request) {
       const stream = new ReadableStream<Uint8Array>({
         start(controller) {
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ chatId: chat!.id })}\n\n`));
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token: toolResult.text })}\n\n`));
-          for (const asset of toolResult.assets) {
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ asset })}\n\n`));
-          }
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({
+                token: mediaJob.text,
+                job: { id: mediaJob.jobId, kind: mediaJob.kind, status: "queued", progress: 0, progressKnown: false },
+                messageId: pending.id,
+              })}\n\n`
+            )
+          );
           controller.enqueue(encoder.encode("data: [DONE]\n\n"));
           controller.close();
         },
@@ -215,7 +226,11 @@ export async function POST(request: Request) {
         },
       });
     }
+    await prisma.nikoMessage.delete({ where: { id: pending.id } });
   } catch (error) {
+    await prisma.nikoMessage.deleteMany({
+      where: { chatId: chat.id, role: "assistant", content: "", jobId: "" },
+    });
     return jsonError(error instanceof Error ? error.message : "That request could not be completed.", 502);
   }
 
