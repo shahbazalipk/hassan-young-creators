@@ -1980,6 +1980,38 @@ body.modal-open {
   color: var(--text-muted);
 }
 
+.explore-apps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.explore-app-card {
+  display: grid;
+  gap: 0.4rem;
+  padding: 1.05rem 1.15rem;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+}
+
+.explore-app-card strong {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--heading);
+}
+
+.explore-app-card span:not(.eyebrow):not(.btn) {
+  color: var(--text-muted);
+}
+
+.explore-app-card .btn {
+  justify-self: start;
+  margin-top: 0.35rem;
+}
+
 .fun-quiz-page {
   min-height: 100vh;
 }
@@ -2326,6 +2358,16 @@ body.modal-open {
 }
 
 @media (max-width: 720px) {
+  .explore-apps {
+    grid-template-columns: 1fr;
+  }
+
+  .explore-app-card .btn {
+    justify-self: stretch;
+    width: 100%;
+    text-align: center;
+  }
+
   .niko-ai-card {
     grid-template-columns: auto 1fr;
   }
