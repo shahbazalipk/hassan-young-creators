@@ -30,8 +30,6 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/niko-ai/") ||
     pathname === "/neko-ai" ||
     pathname.startsWith("/neko-ai/") ||
-    pathname === "/fun-quiz" ||
-    pathname.startsWith("/fun-quiz/") ||
     pathname.startsWith("/api/niko")
   ) {
     return NextResponse.redirect(new URL("/", request.url));

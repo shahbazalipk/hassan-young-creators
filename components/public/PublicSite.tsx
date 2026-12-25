@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { SiteInteractions } from "@/components/public/SiteInteractions";
 import { ChallengeCard } from "@/components/public/ChallengeCard";
+import { FunQuiz } from "@/components/public/FunQuiz";
+import { FunQuizBadge } from "@/components/public/FunQuizBadge";
 import { VisitorMessaging } from "@/components/public/VisitorMessaging";
 import { SharedAuthNav } from "@/components/public/SharedAuthNav";
 import { BRAND_NAME, BRAND_OWNER, BRAND_TAGLINE } from "@/lib/brand";
@@ -135,6 +137,11 @@ export function PublicSite({
               </a>
             </li>
             <li>
+              <a href="/#fun-quiz" data-cursor="link">
+                Fun Quiz
+              </a>
+            </li>
+            <li>
               <a href="#challenges" data-cursor="link">
                 Challenges
               </a>
@@ -205,6 +212,12 @@ export function PublicSite({
                 {profile?.safetyReminder}
               </p>
             </div>
+          </div>
+        </section>
+
+        <section className="section fun-quiz-teaser" id="fun-quiz-badge">
+          <div className="container">
+            <FunQuizBadge />
           </div>
         </section>
 
@@ -446,6 +459,19 @@ export function PublicSite({
                 </article>
               ))}
             </div>
+          </div>
+        </section>
+
+        <section className="section fun-quiz-section" id="fun-quiz">
+          <div className="container">
+            <header className="section-header reveal">
+              <p className="eyebrow">Play and learn</p>
+              <h2>Fun Quiz</h2>
+              <p className="section-lead">
+                Take a fun quiz and discover how well you know Hassaan.
+              </p>
+            </header>
+            <FunQuiz />
           </div>
         </section>
 

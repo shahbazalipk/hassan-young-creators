@@ -20,7 +20,8 @@ test("robots.txt points crawlers at the original sitemap and host", () => {
 test("sitemap lists only original-domain public pages", () => {
   const source = readFileSync(new URL("../app/sitemap.ts", import.meta.url), "utf8");
   assert.match(source, /url:\s*BRAND_DOMAIN/);
-  assert.doesNotMatch(source, /fun-quiz|nico-ai|niko-ai|neko-ai/);
+  assert.match(source, /\$\{BRAND_DOMAIN\}\/fun-quiz/);
+  assert.doesNotMatch(source, /nico-ai|niko-ai|neko-ai/);
   assert.match(source, /\$\{BRAND_DOMAIN\}\/kidmind-ai/);
   assert.match(source, /\$\{BRAND_DOMAIN\}\/flash-cards/);
   assert.doesNotMatch(source, /welcome|finland|login/i);
