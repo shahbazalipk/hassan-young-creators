@@ -131,6 +131,16 @@ export function PublicSite({
               </a>
             </li>
             <li>
+              <a href="#fun-facts" data-cursor="link">
+                Fun Facts
+              </a>
+            </li>
+            <li>
+              <a href="#fun-quiz" data-cursor="link">
+                Fun Quiz
+              </a>
+            </li>
+            <li>
               <a href="#challenges" data-cursor="link">
                 Challenges
               </a>
