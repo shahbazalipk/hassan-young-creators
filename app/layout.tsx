@@ -5,6 +5,7 @@ import {
   BRAND_DOMAIN,
   BRAND_KEYWORDS,
   BRAND_NAME,
+  BRAND_OWNER,
   BRAND_TAGLINE,
 } from "@/lib/brand";
 import "./globals.css";
@@ -31,9 +32,6 @@ export const metadata: Metadata = {
   description: BRAND_DESCRIPTION,
   keywords: BRAND_KEYWORDS,
   metadataBase: new URL(BRAND_DOMAIN),
-  alternates: {
-    canonical: "/",
-  },
   applicationName: BRAND_NAME,
   authors: [{ name: BRAND_NAME, url: BRAND_DOMAIN }],
   creator: BRAND_NAME,
@@ -72,6 +70,13 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
 };
 
@@ -85,6 +90,11 @@ const structuredData = {
       url: BRAND_DOMAIN,
       description: BRAND_DESCRIPTION,
       inLanguage: "en",
+      publisher: {
+        "@type": "Organization",
+        name: BRAND_NAME,
+        url: BRAND_DOMAIN,
+      },
     },
     {
       "@type": "Organization",
@@ -92,6 +102,13 @@ const structuredData = {
       url: BRAND_DOMAIN,
       logo: `${BRAND_DOMAIN}/brand/hassaan-funlab-logo.jpg`,
       slogan: BRAND_TAGLINE,
+    },
+    {
+      "@type": "Person",
+      name: BRAND_OWNER,
+      alternateName: ["Hassaan FunLab", "Hassan FunLab"],
+      url: BRAND_DOMAIN,
+      description: BRAND_DESCRIPTION,
     },
   ],
 };

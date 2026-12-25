@@ -114,17 +114,19 @@ fi
 sudo apache2ctl configtest
 sudo systemctl reload apache2
 
-docker compose up -d --build
+# Build first so the current container keeps serving during the image build.
+docker compose build
+docker compose up -d --no-build --remove-orphans
 docker compose ps
 
 echo "==> Waiting for local app..."
-for i in \$(seq 1 60); do
-  if curl -fsS http://127.0.0.1:3000/ >/dev/null 2>&1; then
+for i in \$(seq 1 90); do
+  if curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1; then
     echo "App is healthy on :3000"
     break
   fi
   sleep 2
-  if [ "\$i" -eq 60 ]; then
+  if [ "\$i" -eq 90 ]; then
     echo "App failed health check"
     docker compose logs --tail=100
     exit 1

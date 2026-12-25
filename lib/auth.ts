@@ -28,6 +28,14 @@ function sessionVersionMatches(sessionVersion: number | undefined, userVersion: 
   return (sessionVersion ?? 0) === (userVersion ?? 0);
 }
 
+function destroyInvalidSession(session: { destroy: () => void }) {
+  try {
+    session.destroy();
+  } catch {
+    // Next.js forbids cookie writes while a Server Component is rendering.
+  }
+}
+
 /** @deprecated alias */
 export type SessionData = AuthSessionData;
 
@@ -97,7 +105,7 @@ export async function requireAdmin(): Promise<{
   }
   // Logout / password reset bumps sessionVersion. Stale cookies must lose admin access.
   if (!sessionVersionMatches(session.sessionVersion, appUser.sessionVersion)) {
-    session.destroy();
+    destroyInvalidSession(session);
     return null;
   }
 
@@ -133,7 +141,7 @@ export async function requireUser(): Promise<{
   const user = await prisma.appUser.findUnique({ where: { id: session.userId } });
   if (!user) return null;
   if (!sessionVersionMatches(session.sessionVersion, user.sessionVersion)) {
-    session.destroy();
+    destroyInvalidSession(session);
     return null;
   }
   return { session: session as AuthSessionData & { save: () => Promise<void> }, user };

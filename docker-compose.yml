@@ -5,11 +5,15 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000"
+    env_file:
+      - path: .env
+        required: false
     environment:
       NODE_ENV: production
       PORT: "3000"
       APP_URL: "https://hassaan.meetshahbaz.pk"
       DATABASE_URL: "file:/data/prod.db"
+      GOOGLE_SITE_VERIFICATION: "${GOOGLE_SITE_VERIFICATION:-}"
       DATA_DIR: "/data"
       SESSION_SECRET: "${SESSION_SECRET}"
       CSRF_SECRET: "${CSRF_SECRET}"
@@ -42,6 +46,18 @@ services:
     volumes:
       - hassan_data:/data
       - ./public/uploads:/app/public/uploads
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 90s
 
 volumes:
   hassan_data:

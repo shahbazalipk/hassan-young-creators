@@ -8,6 +8,12 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "How Well Do You Know Hassaan? — Fun Quiz",
   description: "Take a fun quiz and discover how well you know Hassaan on Hassaan FunLab.",
+  alternates: {
+    canonical: "/fun-quiz",
+  },
+  openGraph: {
+    url: "/fun-quiz",
+  },
 };
 
 export default function FunQuizPage() {
